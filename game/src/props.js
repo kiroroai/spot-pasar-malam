@@ -42,6 +42,17 @@ const drawLantern = (ctx, p) => {
   for (const k of [-0.45, 0, 0.45]) {
     ctx.beginPath(); ctx.ellipse(x, y, Math.abs(k) * s + 2, s * 0.98, 0, 0, Math.PI * 2); ctx.stroke();
   }
+  // Painted bands and a lit core, so the lantern is paper and light,
+  // not a flat oval.
+  ctx.strokeStyle = p.lit ? "rgba(255,243,214,0.9)" : "rgba(255,243,214,0.35)";
+  ctx.lineWidth = s * 0.13;
+  for (const dy of [-0.42, 0.42]) {
+    ctx.beginPath(); ctx.ellipse(x, y + dy * s, s * 0.72, s * 0.2, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  }
+  if (p.lit) {
+    ctx.beginPath(); ctx.ellipse(x - s * 0.24, y - s * 0.3, s * 0.2, s * 0.36, -0.4, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.fill();
+  }
   box(ctx, x, y - s * 1.02, s * 0.7, s * 0.28, "#8a5a2b", 2);
   ctx.strokeStyle = p.color; ctx.lineWidth = 3;
   for (const dx of [-0.25, 0, 0.25]) {
@@ -51,7 +62,18 @@ const drawLantern = (ctx, p) => {
 
 const drawSign = (ctx, p) => {
   const { x, y, s } = p;
+  // Posts and a bulb row: a stall sign bolted to the street, not a label.
+  ctx.strokeStyle = "#4c2f18"; ctx.lineWidth = s * 0.2; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x - s * 0.95, y + s * 0.4); ctx.lineTo(x - s * 0.95, y + s * 1.55); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + s * 0.95, y + s * 0.4); ctx.lineTo(x + s * 0.95, y + s * 1.55); ctx.stroke();
   box(ctx, x, y, s * 2.5, s * 1.15, p.color, 6);
+  ctx.strokeStyle = "rgba(36,21,54,0.28)"; ctx.lineWidth = 2;
+  for (const dy of [-0.32, 0.34]) {
+    ctx.beginPath(); ctx.moveTo(x - s * 1.2, y + dy * s); ctx.lineTo(x + s * 1.2, y + dy * s); ctx.stroke();
+  }
+  for (let i = 0; i < 5; i++) {
+    circle(ctx, x - s * 1.05 + i * s * 0.525, y - s * 0.68, s * 0.11, "#ffd76a");
+  }
   ctx.strokeStyle = "rgba(255,243,214,0.9)"; ctx.lineWidth = 2.5;
   ctx.strokeRect(x - s * 1.12, y - s * 0.44, s * 2.24, s * 0.88);
   // Cream boards get ink letters; coloured boards get cream letters.
@@ -176,21 +198,54 @@ const drawFlag = (ctx, p) => {
 const drawPerson = (ctx, p) => {
   const { x, y, s } = p;
   ctx.save(); ctx.translate(x, y); if (p.flip) ctx.scale(-1, 1);
-  ctx.strokeStyle = INK; ctx.lineWidth = s * 0.34; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(0, s * 0.25); ctx.lineTo(-s * 0.42, s * 1.35); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(0, s * 0.25); ctx.lineTo(s * 0.48, s * 1.3); ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.52, s * 0.35); ctx.lineTo(s * 0.52, s * 0.35);
-  ctx.lineTo(s * 0.4, -s * 0.75); ctx.lineTo(-s * 0.4, -s * 0.75);
-  ctx.closePath(); ctx.fillStyle = p.color; ctx.fill(); outline(ctx, 3); ctx.stroke();
+  // Trousers and shoes, not stick legs: the crowd has to read as people
+  // at thumbnail size, with faces and clothing variety.
+  ctx.strokeStyle = "#2e3a67"; ctx.lineWidth = s * 0.4; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-s * 0.14, s * 0.3); ctx.lineTo(-s * 0.46, s * 1.32); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(s * 0.16, s * 0.3); ctx.lineTo(s * 0.52, s * 1.28); ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.ellipse(-s * 0.52, s * 1.42, s * 0.26, s * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(s * 0.6, s * 1.38, s * 0.26, s * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+  // Far arm behind the shirt, near arm carries the ball (flip reads here).
   ctx.strokeStyle = p.color; ctx.lineWidth = s * 0.3;
-  ctx.beginPath(); ctx.moveTo(s * 0.4, -s * 0.55); ctx.lineTo(s * 0.95, s * 0.05); ctx.stroke();
-  circle(ctx, s * 1.02, s * 0.12, s * 0.3, p.alt);
-  circle(ctx, 0, -s * 1.08, s * 0.42, "#f2c79b");
-  ctx.beginPath(); ctx.ellipse(0, -s * 1.32, s * 0.78, s * 0.2, 0, 0, Math.PI * 2);
+  ctx.beginPath(); ctx.moveTo(-s * 0.4, -s * 0.55); ctx.lineTo(-s * 0.82, s * 0.22); ctx.stroke();
+  circle(ctx, -s * 0.85, s * 0.3, s * 0.16, "#f2c79b");
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.56, s * 0.42); ctx.lineTo(s * 0.56, s * 0.42);
+  ctx.lineTo(s * 0.42, -s * 0.78); ctx.lineTo(-s * 0.42, -s * 0.78);
+  ctx.closePath(); ctx.fillStyle = p.color; ctx.fill(); outline(ctx, 3); ctx.stroke();
+  // Batik dots and a sash stripe: pattern identity, same in both twins
+  // except when the shirt itself is the recolored difference.
+  ctx.fillStyle = "rgba(255,243,214,0.85)";
+  for (const [dx, dy] of [[-0.28, -0.5], [0.05, -0.58], [0.3, -0.42], [-0.12, -0.18], [0.22, -0.08], [-0.34, 0.08]]) {
+    ctx.beginPath(); ctx.arc(dx * s, dy * s, s * 0.09, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.strokeStyle = p.alt; ctx.lineWidth = s * 0.18;
+  ctx.beginPath(); ctx.moveTo(-s * 0.5, s * 0.3); ctx.lineTo(s * 0.5, s * 0.3); ctx.stroke();
+  ctx.strokeStyle = "rgba(36,21,54,0.55)"; ctx.lineWidth = s * 0.12;
+  ctx.beginPath(); ctx.moveTo(-s * 0.42, -s * 0.72); ctx.lineTo(s * 0.34, s * 0.36); ctx.stroke();
+  ctx.strokeStyle = p.color; ctx.lineWidth = s * 0.32;
+  ctx.beginPath(); ctx.moveTo(s * 0.42, -s * 0.58); ctx.lineTo(s * 0.98, s * 0.02); ctx.stroke();
+  circle(ctx, s * 1.04, s * 0.08, s * 0.17, "#f2c79b");
+  circle(ctx, s * 1.18, s * 0.34, s * 0.34, p.alt);
+  ctx.beginPath(); ctx.arc(s * 1.06, s * 0.22, s * 0.12, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,0.65)"; ctx.fill();
+  // Face: eyes, smile, cheeks, hair under the hat brim.
+  circle(ctx, 0, -s * 1.1, s * 0.46, "#f2c79b");
+  ctx.fillStyle = "rgba(255,123,172,0.55)";
+  ctx.beginPath(); ctx.arc(-s * 0.28, -s * 0.98, s * 0.11, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(s * 0.28, -s * 0.98, s * 0.11, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(-s * 0.16, -s * 1.14, s * 0.06, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(s * 0.16, -s * 1.14, s * 0.06, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(0, -s * 1.04, s * 0.18, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, -s * 1.38, s * 0.84, s * 0.21, 0, 0, Math.PI * 2);
   ctx.fillStyle = p.alt; ctx.fill(); outline(ctx, 3); ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, -s * 1.32, s * 0.42, Math.PI, 0); ctx.closePath();
+  ctx.beginPath(); ctx.arc(0, -s * 1.38, s * 0.46, Math.PI, 0); ctx.closePath();
   ctx.fillStyle = p.alt; ctx.fill(); outline(ctx, 3); ctx.stroke();
+  ctx.strokeStyle = "rgba(36,21,54,0.6)"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(0, -s * 1.38, s * 0.46, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
   ctx.restore();
 };
 
@@ -308,7 +363,25 @@ const drawCabin = (ctx, p) => {
   // An unlit cabin keeps its paint; only the window goes dark, so the
   // difference reads as a light out, not a broken grey box.
   box(ctx, x, y, s * 1.7, s * 1.55, p.color, 9);
+  ctx.strokeStyle = "rgba(36,21,54,0.35)"; ctx.lineWidth = 2.5;
+  for (const dx of [-0.55, 0, 0.55]) {
+    ctx.beginPath(); ctx.moveTo(x + dx * s, y - s * 0.72); ctx.lineTo(x + dx * s, y + s * 0.72); ctx.stroke();
+  }
   box(ctx, x, y - s * 0.12, s * 1.25, s * 0.8, p.lit ? "#ffd76a" : "#3a3260", 6);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x, y - s * 0.52); ctx.lineTo(x, y + s * 0.28);
+  ctx.moveTo(x - s * 0.62, y - s * 0.12); ctx.lineTo(x + s * 0.62, y - s * 0.12);
+  ctx.stroke();
+  if (p.lit) {
+    // A passenger silhouette in the lit window.
+    ctx.fillStyle = "rgba(36,21,54,0.85)";
+    ctx.beginPath(); ctx.arc(x - s * 0.3, y - s * 0.2, s * 0.17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(x - s * 0.48, y - s * 0.05, s * 0.36, s * 0.32);
+    ctx.beginPath(); ctx.arc(x + s * 0.34, y - s * 0.16, s * 0.14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(x + s * 0.2, y - s * 0.03, s * 0.3, s * 0.3);
+  }
+  for (let i = 0; i < 4; i++) circle(ctx, x - s * 0.6 + i * s * 0.4, y + s * 0.58, s * 0.1, p.alt);
   ctx.beginPath();
   ctx.moveTo(x - s, y - s * 0.78); ctx.lineTo(x, y - s * 1.35); ctx.lineTo(x + s, y - s * 0.78);
   ctx.closePath(); ctx.fillStyle = p.alt; ctx.fill(); outline(ctx, 3); ctx.stroke();
@@ -446,8 +519,28 @@ export const PROP_DRAWERS = {
   horse: drawHorse, drum: drawDrum, target: drawTarget, speaker: drawSpeaker,
 };
 
+const GROUNDED = new Set(["person", "cat", "crate", "fruit", "jar", "basket",
+  "plant", "spice", "horse", "drum", "target", "speaker", "boat", "cloth",
+  "umbrella", "lamp", "window"]);
+
 export function drawProp(ctx, prop) {
   if (prop.hidden) return;
   const draw = PROP_DRAWERS[prop.type];
-  if (draw) draw(ctx, prop);
+  if (!draw) return;
+  // v3 scale: hunt props render 1.42x their layout size so stalls, people
+  // and stock overlap in depth rows instead of floating as small icons.
+  // Positions and difference centres are unchanged, so rings still land
+  // on the prop. Back-row stock renders smaller for depth.
+  const scale = prop.back ? 1.24 : 1.42;
+  if (GROUNDED.has(prop.type)) {
+    ctx.beginPath();
+    ctx.ellipse(prop.x, prop.y + prop.s * scale * 1.32, prop.s * scale * 1.02, prop.s * 0.3, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(18,10,32,0.38)"; ctx.fill();
+  }
+  ctx.save();
+  ctx.translate(prop.x, prop.y);
+  ctx.scale(scale, scale);
+  ctx.translate(-prop.x, -prop.y);
+  draw(ctx, prop);
+  ctx.restore();
 }

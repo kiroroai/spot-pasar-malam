@@ -249,22 +249,358 @@ function drawDistrictSilhouette(ctx, scene, rng) {
   }
 }
 
+// Density layers, identical in both panels because every layer is drawn
+// from the same backdrop seed. Purpose, per antislop: a night market is
+// crowded by definition, so skyline, stalls, string bulbs and cobbles are
+// the hunt ground itself, not decoration. Glow belongs only to real light
+// sources (bulbs, lanterns, lit windows).
+const BULBS = ["#ffb52e", "#ff7bac", "#2ec4b6", "#fff3d6", "#ff8c42"];
+
+function bulb(ctx, x, y, r, color) {
+  const glow = ctx.createRadialGradient(x, y, 1, x, y, r * 3.4);
+  glow.addColorStop(0, "rgba(255,196,64,0.42)");
+  glow.addColorStop(1, "rgba(255,196,64,0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(x, y, r * 3.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x - r * 0.32, y - r * 0.32, r * 0.3, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fill();
+}
+
+function stringLights(ctx, rng, rows) {
+  rows.forEach(([y, sag, step], row) => {
+    ctx.strokeStyle = "rgba(20,12,34,0.9)"; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let x = -10; x <= PANEL_W + 10; x += 18) {
+      const t = (x + 10) / (PANEL_W + 20);
+      const yy = y + Math.sin(t * Math.PI) * sag;
+      if (x === -10) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+    let i = 0;
+    for (let x = 16 + (row % 2) * 19; x < PANEL_W - 8; x += step, i++) {
+      const t = x / PANEL_W;
+      const yy = y + Math.sin(t * Math.PI) * sag;
+      ctx.strokeStyle = "rgba(20,12,34,0.9)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x, yy + 9); ctx.stroke();
+      bulb(ctx, x, yy + 16, 6.5, BULBS[(i + row * 2) % BULBS.length]);
+    }
+  });
+}
+
+function skyline(ctx, rng, def) {
+  // Rooftops with lit windows fill the sky band behind every street.
+  let bx = -14;
+  let n = 0;
+  while (bx < PANEL_W + 10) {
+    const bw = rng.range(58, 102);
+    const bh = rng.range(150, 268);
+    const top = 336 - bh;
+    ctx.fillStyle = ["#2e2450", "#382a58", "#241c42", "#33255f"][n % 4];
+    ctx.fillRect(bx, top, bw, bh);
+    ctx.beginPath();
+    ctx.moveTo(bx - 5, top); ctx.lineTo(bx + bw / 2, top - rng.range(20, 40));
+    ctx.lineTo(bx + bw + 5, top); ctx.closePath();
+    ctx.fillStyle = "#1c1436"; ctx.fill();
+    ctx.strokeStyle = "rgba(255,243,214,0.16)"; ctx.lineWidth = 1.5;
+    ctx.strokeRect(bx + 2, top + 2, bw - 4, bh - 4);
+    for (let wy = top + 18; wy < 318; wy += 27) {
+      for (let wx = bx + 11; wx < bx + bw - 12; wx += 22) {
+        const lit = rng.chance(0.58);
+        ctx.fillStyle = lit ? rng.pick(["rgba(255,214,106,0.95)", "rgba(255,181,46,0.9)", "rgba(46,196,182,0.75)"]) : "rgba(20,14,40,0.9)";
+        ctx.fillRect(wx, wy, 12, 16);
+        ctx.strokeStyle = "rgba(20,12,34,0.8)"; ctx.lineWidth = 1.2;
+        ctx.strokeRect(wx, wy, 12, 16);
+        if (lit && rng.chance(0.4)) {
+          ctx.fillStyle = "rgba(36,21,54,0.8)";
+          ctx.beginPath(); ctx.arc(wx + 6, wy + 9, 3.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(wx + 2.5, wy + 11, 7, 5);
+        }
+      }
+    }
+    if (n % 3 === 1) {
+      // A vertical shop sign with bulb dots: market identity, not filler.
+      const sx = bx + bw - 15;
+      ctx.fillStyle = rng.pick([def.awningA, "#e8442e", "#2ec4b6", "#ffb52e"]);
+      ctx.fillRect(sx, top + 26, 15, 74);
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(sx, top + 26, 15, 74);
+      for (let d = 0; d < 4; d++) bulb(ctx, sx + 7.5, top + 38 + d * 18, 3.2, "#fff3d6");
+    }
+    bx += bw + rng.range(1, 7);
+    n++;
+  }
+}
+
+function goodsPile(ctx, rng, x, y, w) {
+  const cols = ["#e8442e", "#ffb52e", "#7ac74f", "#ff8c42", "#ff7bac", "#2ec4b6"];
+  for (let row = 0; row < 3; row++) {
+    const count = 6 - row * 2;
+    for (let i = 0; i < count; i++) {
+      const gx = x - w / 2 + (i + 0.5) * (w / count) + row * 5;
+      const gy = y - row * 13;
+      ctx.beginPath(); ctx.arc(gx, gy, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = cols[Math.floor(rng.range(0, cols.length)) % cols.length];
+      ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.beginPath(); ctx.arc(gx - 2.6, gy - 2.8, 2.4, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.65)"; ctx.fill();
+    }
+  }
+}
+
+function shopfronts(ctx, rng, def) {
+  // Four stalls with counters and stock: the mid ground every hunter scans.
+  for (let stall = 0; stall < 4; stall++) {
+    const sx = stall * (PANEL_W / 4), sw = PANEL_W / 4;
+    ctx.fillStyle = "rgba(34,24,58,0.88)";
+    ctx.fillRect(sx + 5, 344, sw - 10, 138);
+    ctx.strokeStyle = "rgba(255,243,214,0.14)"; ctx.lineWidth = 1.5;
+    for (let px = sx + 18; px < sx + sw - 8; px += 17) {
+      ctx.beginPath(); ctx.moveTo(px, 348); ctx.lineTo(px, 478); ctx.stroke();
+    }
+    for (let stripe = 0; stripe < 6; stripe++) {
+      ctx.fillStyle = stripe % 2 ? def.awningB : def.awningA;
+      const x0 = sx + 2 + (stripe * (sw - 4)) / 6, x1 = sx + 2 + ((stripe + 1) * (sw - 4)) / 6;
+      ctx.beginPath();
+      ctx.moveTo(x0, 316); ctx.lineTo(x1, 316); ctx.lineTo(x1 + 6, 350); ctx.lineTo(x0 - 6, 350);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc((x0 + x1) / 2, 350, (x1 - x0) / 2, 0, Math.PI); ctx.fill();
+    }
+    ctx.strokeStyle = INK; ctx.lineWidth = 3;
+    ctx.strokeRect(sx + 1, 315, sw - 2, 36);
+    ctx.fillStyle = "#4c2f18";
+    ctx.fillRect(sx + 8, 350, 8, 132); ctx.fillRect(sx + sw - 16, 350, 8, 132);
+    for (let i = 0; i < 4; i++) bulb(ctx, sx + 26 + i * ((sw - 52) / 3), 366, 5.5, BULBS[(i + stall) % BULBS.length]);
+    // Hanging stock silhouettes under the awning.
+    for (let i = 0; i < 5; i++) {
+      const hx = sx + 24 + i * ((sw - 48) / 4);
+      ctx.strokeStyle = "rgba(20,12,34,0.85)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(hx, 352); ctx.lineTo(hx, 384); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(hx, 398, 10, 14, 0, 0, Math.PI * 2);
+      ctx.fillStyle = BULBS[(i + stall * 2) % BULBS.length]; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = "rgba(36,21,54,0.5)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(hx, 398, 4.5, 13, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    // Counter with wood planks, goods piles and jars.
+    ctx.fillStyle = "#6e4525"; ctx.fillRect(sx + 4, 440, sw - 8, 44);
+    ctx.strokeStyle = "#4c2f18"; ctx.lineWidth = 2.5;
+    for (const py of [452, 465, 477]) {
+      ctx.beginPath(); ctx.moveTo(sx + 4, py); ctx.lineTo(sx + sw - 4, py); ctx.stroke();
+    }
+    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(sx + 4, 440, sw - 8, 44);
+    goodsPile(ctx, rng, sx + sw * 0.3, 434, 74);
+    goodsPile(ctx, rng, sx + sw * 0.72, 434, 62);
+    for (let j = 0; j < 3; j++) {
+      const jx = sx + 20 + j * 22;
+      ctx.beginPath(); ctx.ellipse(jx, 424, 8, 12, 0, 0, Math.PI * 2);
+      ctx.fillStyle = BULBS[(j + stall + 1) % BULBS.length]; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+}
+
+function crowdRow(ctx, rng, y, step, scale, dark) {
+  const skins = ["#f2c79b", "#d99a63", "#a96b3f", "#f6d7b0"];
+  const hairs = ["#241536", "#3d2a1a", "#171233", "#54341d"];
+  const clothes = dark
+    ? ["#2a2148", "#33255f", "#3d2a44", "#26356b"]
+    : ["#e8442e", "#2ec4b6", "#ffb52e", "#ff7bac", "#4d96ff", "#7ac74f"];
+  let i = 0;
+  for (let x = 18; x < PANEL_W; x += step, i++) {
+    const r = rng.range(12, 16) * scale;
+    const cy = y + rng.range(-4, 4);
+    ctx.beginPath();
+    ctx.moveTo(x - r * 1.5, PANEL_H + 4);
+    ctx.quadraticCurveTo(x - r * 1.4, cy + r * 0.9, x, cy + r * 0.85);
+    ctx.quadraticCurveTo(x + r * 1.4, cy + r * 0.9, x + r * 1.5, PANEL_H + 4);
+    ctx.closePath();
+    ctx.fillStyle = clothes[i % clothes.length]; ctx.fill();
+    ctx.strokeStyle = "rgba(20,12,34,0.85)"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = dark ? hairs[i % hairs.length] : skins[i % skins.length]; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+    if (i % 3 === 0) {
+      ctx.beginPath(); ctx.ellipse(x, cy - r * 0.72, r * 1.35, r * 0.34, 0, 0, Math.PI * 2);
+      ctx.fillStyle = BULBS[i % BULBS.length]; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+    } else if (!dark) {
+      ctx.beginPath(); ctx.arc(x, cy - r * 0.18, r * 0.96, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.strokeStyle = hairs[i % hairs.length]; ctx.lineWidth = r * 0.5; ctx.stroke();
+    }
+  }
+}
+
+function groundTexture(ctx, rng, def) {
+  ctx.fillStyle = "#3a2b45"; ctx.fillRect(0, 496, PANEL_W, PANEL_H - 496);
+  // Woven mats under the stalls: batik identity at ground level.
+  for (let m = 0; m < 3; m++) {
+    const mx = 18 + m * 202;
+    ctx.fillStyle = [def.awningA, "#2ec4b6", "#ff7bac"][m];
+    ctx.globalAlpha = 0.34; ctx.fillRect(mx, 502, 178, 34); ctx.globalAlpha = 1;
+    ctx.strokeStyle = "rgba(255,243,214,0.5)"; ctx.lineWidth = 2;
+    ctx.strokeRect(mx + 5, 506, 168, 26);
+    ctx.fillStyle = "rgba(255,243,214,0.55)";
+    for (let d = 0; d < 7; d++) {
+      ctx.beginPath(); ctx.arc(mx + 22 + d * 24, 519, 3.4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.strokeStyle = "rgba(20,12,34,0.55)"; ctx.lineWidth = 2;
+  for (let row = 0; row < 3; row++) {
+    const y = 506 + row * 14;
+    for (let x = (row % 2) * 26 - 10; x < PANEL_W + 20; x += 52) {
+      ctx.beginPath(); ctx.ellipse(x, y, 27, 7.5, 0, 0, Math.PI); ctx.stroke();
+    }
+  }
+  for (const [px, pw, col] of [[0.24, 86, "rgba(246,183,60,0.34)"], [0.62, 66, "rgba(46,196,182,0.3)"], [0.86, 54, "rgba(255,123,172,0.28)"]]) {
+    ctx.beginPath(); ctx.ellipse(PANEL_W * px, 528, pw, 8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.fill();
+  }
+}
+
+function drawDensity(ctx, scene, rng) {
+  const { def } = scene;
+  // Skyline goes behind the district silhouette (called first from
+  // drawBackdrop); everything below is the mid ground in front of it.
+  if (["foodrow", "midway", "cloth", "spice", "ferris"].includes(def.pattern)) {
+    shopfronts(ctx, rng, def);
+  } else if (def.pattern === "garden") {
+    // Hedge rows and flower beds instead of stalls.
+    for (let row = 0; row < 3; row++) {
+      const y = 372 + row * 52;
+      for (let x = 20; x < PANEL_W; x += 46) {
+        ctx.beginPath(); ctx.arc(x + (row % 2) * 22, y, 27, Math.PI, 0);
+        ctx.fillStyle = row % 2 ? "#1e4636" : "#27604a"; ctx.fill();
+        ctx.strokeStyle = "rgba(20,12,34,0.7)"; ctx.lineWidth = 2.5; ctx.stroke();
+        for (let f = 0; f < 4; f++) {
+          ctx.beginPath();
+          ctx.arc(x + (row % 2) * 22 + rng.range(-18, 18), y - rng.range(2, 20), 4, 0, Math.PI * 2);
+          ctx.fillStyle = BULBS[Math.floor(rng.range(0, 5)) % 5]; ctx.fill();
+        }
+      }
+    }
+    for (const tx of [52, 560]) {
+      ctx.fillStyle = "#4c2f18"; ctx.fillRect(tx - 7, 300, 14, 190);
+      for (const [ox, oy, r] of [[0, 268, 62], [-42, 300, 44], [42, 300, 44], [0, 222, 46]]) {
+        ctx.beginPath(); ctx.arc(tx + ox, oy, r, 0, Math.PI * 2);
+        ctx.fillStyle = "#1e4636"; ctx.fill();
+        ctx.strokeStyle = "rgba(20,12,34,0.7)"; ctx.lineWidth = 3; ctx.stroke();
+      }
+      for (let i = 0; i < 9; i++) bulb(ctx, tx + rng.range(-58, 58), rng.range(216, 330), 5, BULBS[i % 5]);
+    }
+  } else if (def.pattern === "stage") {
+    // Spotlight beams and a front audience: the stage has a crowd.
+    for (const [x0, x1] of [[90, 250], [522, 362], [306, 306]]) {
+      const beam = ctx.createLinearGradient(x0, 110, x1, 440);
+      beam.addColorStop(0, "rgba(255,214,106,0.34)");
+      beam.addColorStop(1, "rgba(255,214,106,0)");
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(x0 - 14, 108); ctx.lineTo(x0 + 14, 108);
+      ctx.lineTo(x1 + 86, 448); ctx.lineTo(x1 - 86, 448);
+      ctx.closePath(); ctx.fill();
+    }
+    crowdRow(ctx, rng, 512, 44, 1, true);
+  } else if (def.pattern === "parade") {
+    // Marching crowd silhouettes fill the avenue between the ranks.
+    crowdRow(ctx, rng, 508, 42, 1.05, false);
+    for (const px of [120, 492]) {
+      ctx.strokeStyle = INK; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(px, 540); ctx.lineTo(px, 196); ctx.stroke();
+      for (let i = 0; i < 4; i++) bulb(ctx, px, 222 + i * 74, 9, BULBS[(i + (px > 300 ? 2 : 0)) % 5]);
+    }
+  } else if (def.pattern === "train") {
+    // Platform crowd, luggage and hanging lamps in front of the carriage.
+    for (let i = 0; i < 7; i++) bulb(ctx, 60 + i * 82, 92, 7, BULBS[i % 5]);
+    crowdRow(ctx, rng, 500, 52, 0.95, false);
+    for (let i = 0; i < 6; i++) {
+      const lx = 44 + i * 102;
+      ctx.fillStyle = BULBS[(i + 1) % 5];
+      ctx.fillRect(lx, 492, 34, 26);
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.strokeRect(lx, 492, 34, 26);
+      ctx.strokeStyle = INK; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(lx + 8, 492); ctx.lineTo(lx + 8, 482);
+      ctx.lineTo(lx + 26, 482); ctx.lineTo(lx + 26, 492); ctx.stroke();
+    }
+  } else if (def.pattern === "shelves") {
+    // Shelf back stock: jar and toy silhouettes behind the hunt props.
+    for (const y of [150, 300, 448]) {
+      for (let x = 52; x < PANEL_W - 30; x += 42) {
+        ctx.beginPath(); ctx.ellipse(x, y, 13, 19, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(84,52,29,0.85)"; ctx.fill();
+        ctx.strokeStyle = "rgba(20,12,34,0.8)"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(x - 4, y - 7, 3.4, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,214,106,0.7)"; ctx.fill();
+      }
+    }
+  } else if (def.pattern === "pier" || def.pattern === "harbour") {
+    // Light reflections and extra hulls so the water is never flat.
+    for (let i = 0; i < 26; i++) {
+      const x = rng.range(8, PANEL_W - 40), y = rng.range(352, 528);
+      ctx.strokeStyle = rng.pick(["rgba(255,214,106,0.5)", "rgba(46,196,182,0.45)", "rgba(255,243,214,0.4)"]);
+      ctx.lineWidth = 3; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rng.range(18, 44), y); ctx.stroke();
+    }
+    for (let i = 0; i < 8; i++) bulb(ctx, 40 + i * 76, 322 + (i % 2) * 14, 6, BULBS[i % 5]);
+  }
+  stringLights(ctx, rng, def.pattern === "shelves" || def.pattern === "train"
+    ? [[44, 30, 44]]
+    : [[58, 42, 42], [152, 48, 46], [258, 44, 50]]);
+  if (!["pier", "harbour", "train"].includes(def.pattern)) groundTexture(ctx, rng, def);
+}
+
+// Foreground framing, drawn over the props at the panel edges only: the
+// viewer stands inside the crowd, so heads and corner crates crop the
+// frame. Identical in both panels, never over a hunt prop centre.
+function drawForeground(ctx, scene) {
+  const rng = makeRng(`${scene.backdropSeed}-fg`);
+  for (const sideX of [14, PANEL_W - 14]) {
+    ctx.fillStyle = "#241536";
+    ctx.fillRect(sideX - 5, 0, 10, PANEL_H);
+    ctx.fillStyle = "rgba(255,243,214,0.25)";
+    ctx.fillRect(sideX - 5, 0, 3, PANEL_H);
+    [96, 226, 356].forEach((y, i) => {
+      bulb(ctx, sideX, y, 11, BULBS[(i + (sideX > 300 ? 2 : 0)) % BULBS.length]);
+    });
+  }
+  for (const cx of [36, PANEL_W - 36]) {
+    for (let level = 0; level < 2; level++) {
+      const y = 522 - level * 34;
+      ctx.fillStyle = level ? "#b07a3f" : "#8a5a2b";
+      ctx.fillRect(cx - 34, y - 16, 68, 34);
+      ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(cx - 34, y - 16, 68, 34);
+      ctx.strokeStyle = "#5e3c1a"; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 34, y - 16); ctx.lineTo(cx + 34, y + 18);
+      ctx.moveTo(cx - 34, y + 1); ctx.lineTo(cx + 34, y + 1);
+      ctx.stroke();
+    }
+    goodsPile(ctx, rng, cx, 478, 58);
+  }
+  crowdRow(ctx, rng, 530, 46, 0.92, true);
+}
+
 function drawBackdrop(ctx, scene) {
   const rng = makeRng(scene.backdropSeed);
   drawSky(ctx, scene, rng);
+  skyline(ctx, rng, scene.def);
   drawDistrictSilhouette(ctx, scene, rng);
+  drawDensity(ctx, scene, rng);
 }
 
 function drawPanelContent(ctx, scene, side) {
   drawBackdrop(ctx, scene);
   const props = side === 0 ? scene.props : scene.twins;
-  const sorted = props.slice().sort((a, b) => a.y - b.y);
+  const sorted = props.slice().sort((a, b) =>
+    ((a.back ? 0 : 1) - (b.back ? 0 : 1)) || (a.y - b.y));
   for (const p of sorted) drawProp(ctx, p);
+  drawForeground(ctx, scene);
 }
 
 function drawFoundRing(ctx, diff, elapsed) {
   const pop = Math.min(1, (elapsed - diff.foundAt) * 4);
-  const r = Math.min(49, Math.max(32, diff.r * 0.82)) * (1.25 - 0.25 * pop);
+  const r = Math.min(60, Math.max(40, diff.r * 0.92)) * (1.25 - 0.25 * pop);
   ctx.beginPath(); ctx.arc(diff.x, diff.y, r, 0, Math.PI * 2);
   ctx.strokeStyle = PAPER; ctx.lineWidth = 10; ctx.stroke();
   ctx.beginPath(); ctx.arc(diff.x, diff.y, r, 0, Math.PI * 2);

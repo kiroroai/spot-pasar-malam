@@ -136,6 +136,51 @@ function layOutDistrict(rng, district) {
       }
     });
   }
+  // Back-row stock: a second, smaller layer between the main rows so no
+  // band of the panel is empty gradient. Back props are never chosen as
+  // differences and are drawn behind the hunt props, so density rises
+  // without ever hiding a lie behind a filler.
+  const back = (i, x, y, s) => props.push({ ...makeProp(rng, pool[(i + 3) % pool.length], x, y, s), back: true });
+  const backRow = (y, n, x0, dx, s0, s1, off) => {
+    for (let i = 0; i < n; i++) back(off + i, x0 + i * dx + jitter(0, 8), jitter(y, 7), rng.range(s0, s1));
+  };
+  if (district.pattern === "ferris") {
+    const ring = ["lantern", "balloon", "flag", "kite", "lantern", "balloon", "flag", "kite", "lantern", "balloon"];
+    ring.forEach((type, i) => {
+      const a = (i / ring.length) * Math.PI * 2 - Math.PI / 2 + 0.31;
+      props.push({ ...makeProp(rng, type, 306 + Math.cos(a) * 158, 238 + Math.sin(a) * 138, rng.range(15, 19)), back: true });
+    });
+    backRow(438, 7, 66, 80, 15, 19, 2);
+    backRow(66, 6, 70, 94, 14, 17, 5);
+  } else if (district.pattern === "pier" || district.pattern === "harbour") {
+    backRow(76, 7, 62, 82, 15, 19, 1);
+    backRow(416, 6, 84, 92, 15, 19, 4);
+    backRow(516, 7, 58, 84, 14, 17, 6);
+  } else if (district.pattern === "garden") {
+    for (let i = 0; i < 12; i++) {
+      const a = i * 0.52 + 0.3;
+      back(i, 306 + Math.cos(a) * 252, 268 + Math.sin(a) * 196, rng.range(15, 19));
+    }
+    backRow(70, 6, 70, 94, 14, 17, 3);
+  } else if (district.pattern === "parade") {
+    backRow(178, 6, 40, 106, 15, 19, 0);
+    backRow(298, 6, 40, 106, 15, 19, 3);
+    backRow(418, 6, 40, 106, 15, 19, 5);
+  } else if (district.pattern === "shelves" || district.pattern === "train") {
+    backRow(64, 6, 62, 98, 13, 16, 2);
+    backRow(178, 6, 40, 106, 13, 16, 4);
+    backRow(296, 6, 40, 106, 13, 16, 6);
+    backRow(414, 6, 40, 106, 13, 16, 1);
+  } else if (district.pattern === "stage") {
+    backRow(196, 6, 40, 106, 15, 19, 2);
+    backRow(332, 6, 40, 106, 15, 19, 5);
+    backRow(442, 6, 40, 106, 14, 17, 7);
+  } else {
+    backRow(64, 6, 62, 98, 14, 17, 2);
+    backRow(182, 6, 40, 106, 16, 20, 4);
+    backRow(302, 6, 40, 106, 16, 20, 6);
+    backRow(422, 6, 40, 106, 15, 19, 1);
+  }
   return props;
 }
 
@@ -213,7 +258,8 @@ export function buildDistrict(districtIndex, runSeed = 7) {
   const twins = props.map((p) => ({ ...p }));
 
   // Eleven differences, spread so no corner of the picture is dead ground.
-  const order = rng.sample(props.map((_, i) => i), props.length);
+  const huntable = props.map((p, i) => (p.back ? -1 : i)).filter((i) => i >= 0);
+  const order = rng.sample(huntable, huntable.length);
   const chosen = [];
   for (const minGap of [104, 88, 72, 0]) {
     for (const i of order) {
@@ -233,7 +279,7 @@ export function buildDistrict(districtIndex, runSeed = 7) {
     return {
       id: k, propIndex: i, kind, label: DIFF_LABEL[kind],
       x: props[i].x, y: props[i].y,
-      r: Math.max(38, props[i].s * 1.8),
+      r: Math.max(46, props[i].s * 2.1),
       found: false, foundAt: 0,
     };
   });
