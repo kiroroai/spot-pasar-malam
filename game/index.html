@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pasar Malam: Spot the Difference</title>
+<style>
+  /* Hallmark stamp: playful night-market poster, custom direction, genre playful.
+     Critique: panels must fill the frame; chrome stays a thin stall-sign strip. */
+  :root{
+    --night:#171233; --night-2:#221a4a; --paper:#fff3d6; --amber:#ffb52e;
+    --chili:#e8442e; --lime:#8ee63a; --ink:#1c1430;
+    --font-display:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    --font-body:system-ui,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{overflow-x:clip}
+  body{
+    margin:0; min-height:100vh; background:var(--night); color:var(--paper);
+    font-family:var(--font-body);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:10px;
+  }
+  header{width:min(1280px,100%); display:flex; align-items:baseline; gap:14px; padding:2px 4px 8px}
+  h1{
+    font-family:var(--font-display); font-size:clamp(20px,3vw,32px); margin:0;
+    letter-spacing:.01em; overflow-wrap:break-word; min-width:0;
+  }
+  h1 .accent{color:var(--amber)}
+  header p{margin:0; font-size:14px; opacity:.85}
+  main{width:min(1280px,100%)}
+  canvas{
+    display:block; width:100%; height:auto; aspect-ratio:16/9;
+    background:var(--night-2); border:3px solid var(--amber); border-radius:10px;
+    cursor:crosshair; touch-action:manipulation;
+  }
+  canvas:focus-visible{outline:3px solid var(--lime); outline-offset:3px}
+  footer{width:min(1280px,100%); padding:8px 4px 0; font-size:13px; opacity:.85}
+  kbd{
+    background:var(--paper); color:var(--ink); border-radius:4px;
+    padding:1px 6px; font-family:var(--font-body); font-weight:700;
+  }
+  @media (prefers-reduced-motion: reduce){ *{animation:none!important; transition:none!important} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pasar <span class="accent">Malam</span></h1>
+  <p>Two night-market stalls, one is lying. Find every difference before the lanterns go out.</p>
+</header>
+<main>
+  <canvas id="stage" width="1280" height="720" tabindex="0"
+    aria-label="Spot the difference game. Click a difference in either picture, or use arrow keys and Enter."></canvas>
+</main>
+<footer>
+  Click either picture, or move the reticle with <kbd>Arrows</kbd> and press <kbd>Enter</kbd>.
+  <kbd>Tab</kbd> switches picture, <kbd>H</kbd> hint, <kbd>Z</kbd> magnifier, <kbd>M</kbd> market map,
+  <kbd>P</kbd> pause, <kbd>R</kbd> restart, <kbd>N</kbd> next stall, <kbd>S</kbd> sound.
+</footer>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
