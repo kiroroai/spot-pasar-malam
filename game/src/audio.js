@@ -1,6 +1,7 @@
 // audio.js: one job, tiny WebAudio market sounds. No files, no network:
-// a found difference pops like a bamboo clacker, a miss thuds, a hint
-// rings a small bell, and clearing a stall plays a short gamelan-ish run.
+// a found difference pops like a bamboo clacker and climbs with the
+// streak, a miss thuds, a hint rings a small bell, clearing a district
+// plays a short gamelan-ish run, and the Blitz clock ticks under ten.
 
 let ctx = null;
 let master = null;
@@ -47,8 +48,13 @@ export const sound = {
   miss() { tone(150, 0.22, "sawtooth", 0.08, 90); },
   hint() { tone(1560, 0.5, "sine", 0.12); tone(2340, 0.35, "sine", 0.05); },
   tick() { tone(980, 0.05, "square", 0.04); },
-  clear() {
-    [523, 587, 659, 784, 880, 1046].forEach((f, i) =>
+  clear(atlasComplete = false) {
+    // District clear is a short gamelan run; finishing all twelve
+    // districts earns the longer parade fanfare.
+    const notes = atlasComplete
+      ? [523, 587, 659, 784, 880, 1046, 1175, 1319, 1568]
+      : [523, 587, 659, 784, 880, 1046];
+    notes.forEach((f, i) =>
       setTimeout(() => tone(f, 0.34, "triangle", 0.16), i * 95));
   },
   lose() {

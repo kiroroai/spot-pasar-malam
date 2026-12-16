@@ -1,6 +1,7 @@
-// rng.js: one job, deterministic randomness. Every scene, prop and
-// difference in Pasar Malam comes from a seeded stream so a screenshot
-// state and a replay always show the same market.
+// rng.js: one job, deterministic randomness. Every district, prop and
+// difference in the Pasar Malam Atlas comes from a seeded stream, so a
+// screenshot state, a replay and the campaign verifier always see the
+// same twelve streets and the same 132 differences.
 
 export function hashSeed(text) {
   let h = 2166136261 >>> 0;
@@ -35,6 +36,11 @@ export function makeRng(seed) {
         [out[i], out[j]] = [out[j], out[i]];
       }
       return out;
+    },
+    // A shuffled copy is how districts pick which props carry the lies:
+    // every prop is a candidate, the order is seeded and replayable.
+    sample(list, count) {
+      return this.shuffle(list).slice(0, count);
     },
   };
 }

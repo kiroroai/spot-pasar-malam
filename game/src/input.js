@@ -1,6 +1,7 @@
 // input.js: one job, turning mouse and keyboard into game actions.
 // Click either panel to guess; arrows move a reticle, Tab swaps panels,
-// Enter guesses, so the whole hunt is playable without a mouse.
+// Enter guesses, so the whole twelve-district hunt is playable without
+// a mouse. The atlas map takes clicks and number keys alike.
 
 import { PANELS, BUTTONS } from "./render.js";
 import { PANEL_W, PANEL_H } from "./scenes.js";
@@ -20,6 +21,17 @@ export function buttonAt(px, py) {
   return hit ? hit.id : null;
 }
 
+export function districtCardAt(px, py) {
+  const cols = 4, cardW = 292, cardH = 168, gap = 16;
+  const x0 = (1280 - cols * cardW - (cols - 1) * gap) / 2, y0 = 112;
+  const col = Math.floor((px - x0) / (cardW + gap));
+  const row = Math.floor((py - y0) / (cardH + gap));
+  const inX = px - x0 - col * (cardW + gap) < cardW;
+  const inY = py - y0 - row * (cardH + gap) < cardH;
+  if (col >= 0 && col < cols && row >= 0 && row < 3 && inX && inY) return row * cols + col;
+  return -1;
+}
+
 export function toCanvasCoords(canvas, event) {
   const rect = canvas.getBoundingClientRect();
   return {
@@ -30,26 +42,19 @@ export function toCanvasCoords(canvas, event) {
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-// actions: {guess(x,y,side), hint, toggleLens, toggleMap, pause, restart,
-//           next, sound, pickScene(index)}
+// actions: {guess, hint, lens, map, pause, restart, next, sound, blitz,
+//           pickDistrict(index)}
 export function attachInput(canvas, game, actions) {
   canvas.addEventListener("pointerdown", (event) => {
     canvas.focus();
     const { x, y } = toCanvasCoords(canvas, event);
     if (game.mode === "map") {
-      const cols = 5, cardW = 232, cardH = 128, gap = 16;
-      const x0 = (1280 - cols * cardW - (cols - 1) * gap) / 2, y0 = 122;
-      const col = Math.floor((x - x0) / (cardW + gap));
-      const row = Math.floor((y - y0) / (cardH + gap));
-      const inCardX = x - x0 - col * (cardW + gap) < cardW;
-      const inCardY = y - y0 - row * (cardH + gap) < cardH;
-      if (col >= 0 && col < cols && row >= 0 && row < 4 && inCardX && inCardY) {
-        actions.pickScene(row * cols + col);
-      }
+      const index = districtCardAt(x, y);
+      if (index >= 0) actions.pickDistrict(index);
       return;
     }
     const button = buttonAt(x, y);
-    if (button) { actions[button === "next" ? "next" : button](); return; }
+    if (button) { actions[button](); return; }
     const hit = panelAt(x, y);
     if (hit) {
       game.reticle.panel = hit.side;
@@ -95,9 +100,15 @@ export function attachInput(canvas, game, actions) {
     } else if (key === "h" || key === "H") actions.hint();
     else if (key === "z" || key === "Z") actions.lens();
     else if (key === "m" || key === "M") actions.map();
+    else if (key === "b" || key === "B") actions.blitz();
     else if (key === "p" || key === "P" || key === "Escape") actions.pause();
     else if (key === "r" || key === "R") actions.restart();
     else if (key === "n" || key === "N") actions.next();
     else if (key === "s" || key === "S") actions.sound();
+    else if (game.mode === "map" && /^[1-9]$/.test(key)) {
+      actions.pickDistrict(Number(key) - 1);
+    } else if (game.mode === "map" && key === "0") actions.pickDistrict(9);
+    else if (game.mode === "map" && key === "-") actions.pickDistrict(10);
+    else if (game.mode === "map" && key === "=") actions.pickDistrict(11);
   });
 }

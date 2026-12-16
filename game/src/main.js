@@ -1,7 +1,8 @@
 // main.js: one job, wiring. It owns the clock loop and connects input,
-// state, sound and rendering; the rules themselves live in state.js.
+// state, sound, the HTML control buttons and rendering; the rules of the
+// twelve-district campaign and Blitz mode live in state.js.
 
-import { createGame, startScene, guess, useHint, tick, remaining } from "./state.js";
+import { createGame, startDistrict, setPlayMode, guess, useHint, tick, remaining } from "./state.js";
 import { drawFrame } from "./render.js";
 import { attachInput } from "./input.js";
 import { applyShot } from "./shots.js";
@@ -13,11 +14,20 @@ const params = new URLSearchParams(location.search);
 const shotName = params.get("shot");
 
 const game = createGame(7);
-startScene(game, 0);
+startDistrict(game, 0);
 const frozen = shotName ? applyShot(game, shotName) : false;
 
 let lastSecond = Math.ceil(game.timeLeft);
 let timeupAnnounced = false;
+
+const modeButton = document.getElementById("btn-mode");
+const soundButton = document.getElementById("btn-sound");
+function syncButtons() {
+  modeButton.setAttribute("aria-pressed", String(game.playMode === "blitz"));
+  modeButton.textContent = game.playMode === "blitz" ? "Campaign" : "Blitz";
+  soundButton.setAttribute("aria-pressed", String(sound.enabled));
+  soundButton.textContent = sound.enabled ? "Sound on" : "Sound off";
+}
 
 const actions = {
   guess(x, y) {
@@ -40,17 +50,26 @@ const actions = {
       game.mode = "map";
     }
   },
+  blitz() {
+    setPlayMode(game, game.playMode === "blitz" ? "campaign" : "blitz");
+    syncButtons();
+  },
   pause() {
     if (game.mode === "playing") game.mode = "paused";
     else if (game.mode === "paused") game.mode = "playing";
   },
-  restart() { startScene(game, game.sceneIndex); },
-  next() { startScene(game, game.sceneIndex + 1); },
-  sound() { sound.toggle(); },
-  pickScene(index) { startScene(game, index); },
+  restart() { startDistrict(game, game.districtIndex); },
+  next() { startDistrict(game, game.districtIndex + 1); },
+  sound() { sound.toggle(); syncButtons(); },
+  pickDistrict(index) { startDistrict(game, index); },
 };
 
 attachInput(canvas, game, actions);
+document.getElementById("btn-hint").addEventListener("click", () => { actions.hint(); canvas.focus(); });
+document.getElementById("btn-map").addEventListener("click", () => { actions.map(); canvas.focus(); });
+modeButton.addEventListener("click", () => { actions.blitz(); canvas.focus(); });
+soundButton.addEventListener("click", () => { actions.sound(); canvas.focus(); });
+syncButtons();
 canvas.focus();
 
 let lastTime = performance.now();
@@ -71,11 +90,10 @@ function frame(now) {
     lastSecond = second;
   }
   drawFrame(ctx, game, sound.enabled);
-  if (frozen && !window.__shotReady) {
-    // Two painted frames, then tell the screenshot driver we are ready.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      window.__shotReady = true;
-    }));
+  // Signal after the first painted frame, on the body dataset: some
+  // headless browsers drop expandos assigned to window.
+  if (frozen && !document.body.dataset.shotReady) {
+    document.body.dataset.shotReady = "true";
   }
   requestAnimationFrame(frame);
 }

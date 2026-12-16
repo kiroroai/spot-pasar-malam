@@ -1,39 +1,78 @@
 // shots.js: one job, deterministic screenshot states. ?shot=<name> puts
-// the game mid-hunt with fixed finds, clock and streak so the cover shows
-// a real, complete hunt: rings on found differences, several still
-// unfound, and the remaining counter loud in the middle.
+// the game mid-hunt with fixed finds, clock and streak so each frame
+// shows a real, complete hunt: rings on found differences, several still
+// unfound, the remaining counter loud, district and tier in the HUD.
 
-import { startScene } from "./state.js";
+import { startDistrict } from "./state.js";
 
 function markFound(game, count, startAt) {
   game.scene.diffs.slice(0, count).forEach((diff, i) => {
     diff.found = true;
     diff.foundAt = startAt + i * 1.4;
   });
+  game.campaignFound += count;
 }
 
-export const SHOT_NAMES = ["cover", "hint-lens", "map", "streak"];
+export const SHOT_NAMES = ["cover", "atlas-map", "tier3-parade", "blitz-hint"];
 
 export function applyShot(game, name) {
   if (name === "cover") {
-    startScene(game, 17); // Festival Layangan: busy, 18 differences
-    game.elapsed = 46;
-    game.timeLeft = game.scene.timeLimit - 46;
-    game.score = 1450;
-    game.streak = 4;
-    game.bestStreak = 4;
-    markFound(game, 7, 38);
-    game.message = "Streak x4! Keep scanning the stalls.";
+    // Roda Ria Ferris: the wheel reads at thumbnail size, seven rings on,
+    // four differences still hiding, streak running.
+    startDistrict(game, 0);
+    game.elapsed = 54;
+    game.timeLeft = 128;
+    game.score = 1125;
+    game.streak = 5;
+    game.bestStreak = 5;
+    markFound(game, 7, 44);
+    game.campaignFound = 7;
+    game.clearedDistricts = new Set();
+    game.message = "Streak x5! Four differences still hide on the wheel.";
     game.messageUntil = 999;
     return true;
   }
-  if (name === "hint-lens") {
-    startScene(game, 11);
-    game.elapsed = 38;
-    game.timeLeft = game.scene.timeLimit - 38;
-    game.score = 820;
-    game.streak = 2;
-    markFound(game, 5, 30);
+  if (name === "atlas-map") {
+    startDistrict(game, 6);
+    game.elapsed = 12;
+    game.timeLeft = 168;
+    game.score = 6400;
+    game.campaignFound = 66;
+    game.clearedDistricts = new Set([0, 1, 2, 3, 4, 5]);
+    game.mode = "map";
+    return true;
+  }
+  if (name === "tier3-parade") {
+    // The closing parade at master tier: subtle turns and counts.
+    startDistrict(game, 11);
+    game.elapsed = 83;
+    game.timeLeft = 67;
+    game.score = 9120;
+    game.streak = 4;
+    game.bestStreak = 7;
+    markFound(game, 6, 70);
+    game.campaignFound = 127;
+    game.clearedDistricts = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    game.reticle.visible = true;
+    game.reticle.panel = 1;
+    const open = game.scene.diffs.find((d) => !d.found);
+    game.reticle.x = open.x;
+    game.reticle.y = open.y;
+    game.message = "Tier 3: turns and counts, nothing vanishes.";
+    game.messageUntil = 999;
+    return true;
+  }
+  if (name === "blitz-hint") {
+    // Blitz on the lantern pier: one clock, hint ring and lens up.
+    game.playMode = "blitz";
+    startDistrict(game, 4);
+    game.elapsed = 96;
+    game.timeLeft = 41;
+    game.score = 4380;
+    game.streak = 6;
+    game.bestStreak = 6;
+    markFound(game, 5, 84);
+    game.campaignFound = 49;
     const open = game.scene.diffs.find((d) => !d.found);
     game.hintsLeft = 2;
     game.hintDiffId = open.id;
@@ -42,33 +81,7 @@ export function applyShot(game, name) {
     game.lens.panel = 1;
     game.lens.x = open.x;
     game.lens.y = open.y;
-    game.message = `Hint: look for where ${open.label}.`;
-    game.messageUntil = 999;
-    return true;
-  }
-  if (name === "map") {
-    startScene(game, 9);
-    game.elapsed = 12;
-    game.timeLeft = game.scene.timeLimit - 12;
-    game.score = 2600;
-    [0, 1, 2, 3, 4, 5, 6, 8].forEach((i) => game.clearedScenes.add(i));
-    game.mode = "map";
-    return true;
-  }
-  if (name === "streak") {
-    startScene(game, 19); // Puncak Lampion: all 20 differences
-    game.elapsed = 88;
-    game.timeLeft = game.scene.timeLimit - 88;
-    game.score = 3200;
-    game.streak = 9;
-    game.bestStreak = 9;
-    markFound(game, 13, 70);
-    game.reticle.visible = true;
-    game.reticle.panel = 0;
-    const open = game.scene.diffs.find((d) => !d.found);
-    game.reticle.x = open.x;
-    game.reticle.y = open.y;
-    game.message = `Streak x9! ${game.scene.diffs.length - 13} differences still hide.`;
+    game.message = `Blitz: each find buys 4s. Hint: where ${open.label}.`;
     game.messageUntil = 999;
     return true;
   }

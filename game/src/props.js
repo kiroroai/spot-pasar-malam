@@ -298,11 +298,152 @@ const drawBanner = (ctx, p) => {
   ctx.restore();
 };
 
+// District stock added for the Atlas campaign: each new district needed
+// props its own street would sell, drawn at the same poster weight.
+
+const drawCabin = (ctx, p) => {
+  const { x, y, s } = p;
+  ctx.strokeStyle = INK; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(x, y - s * 1.5); ctx.lineTo(x, y - s * 0.8); ctx.stroke();
+  // An unlit cabin keeps its paint; only the window goes dark, so the
+  // difference reads as a light out, not a broken grey box.
+  box(ctx, x, y, s * 1.7, s * 1.55, p.color, 9);
+  box(ctx, x, y - s * 0.12, s * 1.25, s * 0.8, p.lit ? "#ffd76a" : "#3a3260", 6);
+  ctx.beginPath();
+  ctx.moveTo(x - s, y - s * 0.78); ctx.lineTo(x, y - s * 1.35); ctx.lineTo(x + s, y - s * 0.78);
+  ctx.closePath(); ctx.fillStyle = p.alt; ctx.fill(); outline(ctx, 3); ctx.stroke();
+  circle(ctx, x, y - s * 1.45, s * 0.16, p.alt);
+};
+
+const drawBoat = (ctx, p) => {
+  const { x, y, s } = p;
+  ctx.save(); ctx.translate(x, y); if (p.flip) ctx.scale(-1, 1);
+  ctx.strokeStyle = INK; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-s * 0.15, s * 0.35); ctx.lineTo(-s * 0.15, -s * 1.55); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.05, -s * 1.5); ctx.lineTo(s * 1.05, s * 0.3); ctx.lineTo(-s * 0.05, s * 0.3);
+  ctx.closePath(); ctx.fillStyle = p.alt; ctx.fill(); outline(ctx, 3); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-s * 1.45, s * 0.42); ctx.lineTo(s * 1.45, s * 0.42);
+  ctx.lineTo(s * 0.95, s * 1.1); ctx.lineTo(-s * 0.95, s * 1.1);
+  ctx.closePath(); ctx.fillStyle = p.color; ctx.fill(); outline(ctx, 3.5); ctx.stroke();
+  circle(ctx, s * 0.45, s * 0.74, s * 0.18, "#fff3d6");
+  circle(ctx, -s * 0.45, s * 0.74, s * 0.18, "#fff3d6");
+  ctx.restore();
+};
+
+const drawCloth = (ctx, p) => {
+  const { x, y, s } = p;
+  ctx.save(); ctx.translate(x, y); if (p.flip) ctx.scale(-1, 1);
+  ctx.strokeStyle = INK; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-s * 1.2, -s * 1.35); ctx.lineTo(s * 1.2, -s * 1.35); ctx.stroke();
+  box(ctx, 0, 0, s * 1.85, s * 2.5, p.color, 5);
+  ctx.strokeStyle = p.alt; ctx.lineWidth = s * 0.22;
+  for (const dy of [-0.75, 0, 0.75]) {
+    ctx.beginPath(); ctx.moveTo(-s * 0.9, dy * s); ctx.lineTo(s * 0.9, dy * s); ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(255,243,214,0.92)";
+  for (const dx of [-0.5, 0, 0.5]) for (const dy of [-0.38, 0.38]) {
+    ctx.beginPath(); ctx.arc(dx * s, dy * s, s * 0.13, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+};
+
+const drawSpice = (ctx, p) => {
+  const { x, y, s } = p;
+  ctx.beginPath();
+  ctx.moveTo(x - s * 1.3, y + s * 0.95); ctx.lineTo(x, y - s * 1.25); ctx.lineTo(x + s * 1.3, y + s * 0.95);
+  ctx.closePath(); ctx.fillStyle = p.color; ctx.fill(); outline(ctx, 3.5); ctx.stroke();
+  ctx.strokeStyle = "rgba(36,21,54,0.45)"; ctx.lineWidth = 3;
+  for (let i = 0; i < p.count; i++) {
+    const t = 0.3 + i * 0.22;
+    ctx.beginPath();
+    ctx.moveTo(x - s * 1.3 * t, y + s * (0.95 - 2.2 * (1 - t)) + s * 0.55);
+    ctx.lineTo(x + s * 1.3 * t, y + s * (0.95 - 2.2 * (1 - t)) + s * 0.55);
+    ctx.stroke();
+  }
+  box(ctx, x, y + s * 1.08, s * 2.5, s * 0.34, "#8a5a2b", 3);
+  circle(ctx, x, y - s * 1.32, s * 0.17, p.alt);
+};
+
+const drawHorse = (ctx, p) => {
+  // A wooden rocking horse: rocker rail, four stub legs, arched neck and
+  // a muzzle, so it reads as a horse and not a teapot at thumbnail size.
+  const { x, y, s } = p;
+  ctx.save(); ctx.translate(x, y); if (p.flip) ctx.scale(-1, 1);
+  ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = s * 0.26; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(0, s * 0.55, s * 1.3, Math.PI * 0.18, Math.PI * 0.82); ctx.stroke();
+  ctx.strokeStyle = p.color; ctx.lineWidth = s * 0.34;
+  for (const dx of [-0.62, 0.55]) {
+    ctx.beginPath(); ctx.moveTo(dx * s, s * 0.35); ctx.lineTo(dx * s * 1.15, s * 1.05); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.ellipse(-s * 0.08, 0, s * 1.02, s * 0.56, 0, 0, Math.PI * 2);
+  ctx.fillStyle = p.color; ctx.fill(); outline(ctx, 3.5); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(s * 0.55, -s * 0.42);
+  ctx.quadraticCurveTo(s * 0.95, -s * 1.15, s * 1.32, -s * 1.28);
+  ctx.lineTo(s * 1.72, -s * 0.92);
+  ctx.quadraticCurveTo(s * 1.35, -s * 0.68, s * 1.08, -s * 0.55);
+  ctx.lineTo(s * 0.88, s * 0.18);
+  ctx.closePath(); ctx.fillStyle = p.color; ctx.fill(); outline(ctx, 3); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(s * 1.18, -s * 1.3); ctx.lineTo(s * 1.34, -s * 1.62); ctx.lineTo(s * 1.5, -s * 1.24);
+  ctx.closePath(); ctx.fillStyle = p.alt; ctx.fill(); outline(ctx, 2.5); ctx.stroke();
+  circle(ctx, s * 1.34, -s * 1.02, s * 0.1, INK);
+  circle(ctx, s * 1.62, -s * 0.88, s * 0.07, INK);
+  box(ctx, -s * 0.18, -s * 0.5, s * 0.85, s * 0.44, p.alt, 5);
+  ctx.strokeStyle = p.alt; ctx.lineWidth = s * 0.3;
+  ctx.beginPath(); ctx.moveTo(-s * 1.05, -s * 0.25);
+  ctx.quadraticCurveTo(-s * 1.55, s * 0.25, -s * 1.35, s * 0.9); ctx.stroke();
+  ctx.restore();
+};
+
+const drawDrum = (ctx, p) => {
+  const { x, y, s } = p;
+  box(ctx, x, y + s * 0.18, s * 1.75, s * 1.7, p.color, 8);
+  ctx.beginPath(); ctx.ellipse(x, y - s * 0.68, s * 0.88, s * 0.3, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#fff3d6"; ctx.fill(); outline(ctx, 3.5); ctx.stroke();
+  ctx.strokeStyle = p.alt; ctx.lineWidth = 4;
+  for (let i = 0; i < p.count; i++) {
+    const dx = -s * 0.6 + i * (s * 1.2 / Math.max(1, p.count - 1 || 1));
+    ctx.beginPath(); ctx.moveTo(x + dx, y - s * 0.35); ctx.lineTo(x + dx, y + s * 0.85); ctx.stroke();
+  }
+  ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = 5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x - s * 1.25, y - s * 1.3); ctx.lineTo(x - s * 0.35, y - s * 0.72); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + s * 1.25, y - s * 1.3); ctx.lineTo(x + s * 0.35, y - s * 0.72); ctx.stroke();
+};
+
+const drawTarget = (ctx, p) => {
+  const { x, y, s } = p;
+  ctx.strokeStyle = INK; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(x, y + s * 0.6); ctx.lineTo(x, y + s * 1.55); ctx.stroke();
+  for (let i = 3; i >= 0; i--) {
+    circle(ctx, x, y - s * 0.25, s * (0.42 + i * 0.34), i % 2 ? "#fff3d6" : p.color);
+  }
+  for (let i = 0; i < p.count; i++) {
+    const a = i * 2.1 + 0.6;
+    circle(ctx, x + Math.cos(a) * s * 0.62, y - s * 0.25 + Math.sin(a) * s * 0.62, s * 0.13, p.alt);
+  }
+};
+
+const drawSpeaker = (ctx, p) => {
+  const { x, y, s } = p;
+  box(ctx, x, y, s * 1.55, s * 2.3, "#33255f", 8);
+  for (let i = 0; i < p.count; i++) {
+    const cy = y - s * 0.72 + i * s * 0.72;
+    circle(ctx, x, cy, s * 0.34, p.color);
+    circle(ctx, x, cy, s * 0.15, INK);
+  }
+  box(ctx, x, y - s * 1.32, s * 1.15, s * 0.3, p.alt, 4);
+};
+
 export const PROP_DRAWERS = {
   lantern: drawLantern, sign: drawSign, crate: drawCrate, fruit: drawFruitPile,
   umbrella: drawUmbrella, balloon: drawBalloon, plant: drawPlant, window: drawWindow,
   flag: drawFlag, person: drawPerson, jar: drawJar, cat: drawCat, kite: drawKite,
   lamp: drawLampPost, basket: drawBasket, banner: drawBanner,
+  cabin: drawCabin, boat: drawBoat, cloth: drawCloth, spice: drawSpice,
+  horse: drawHorse, drum: drawDrum, target: drawTarget, speaker: drawSpeaker,
 };
 
 export function drawProp(ctx, prop) {

@@ -1,11 +1,12 @@
-// render.js: one job, painting the frame. Panels fill the screen edge to
-// edge because the hunt is the game; chrome is a stall-sign strip on top
-// and a cobble strip below. The backdrop is identical in both panels, so
-// only prop mutations can differ.
+// render.js: one job, painting the frame. The twin panels fill the screen
+// because the hunt is the game; chrome is a stall-sign strip on top and a
+// cobble strip below. Each district backdrop is its own silhouette (wheel,
+// pier, stage, carriage), drawn identically in both panels so only prop
+// mutations can differ. Props stay big: the cover shrinks to 768x480.
 
 import { makeRng } from "./rng.js";
 import { drawProp, INK } from "./props.js";
-import { PANEL_W, PANEL_H, SCENE_DEFS, differenceCount } from "./scenes.js";
+import { PANEL_W, PANEL_H, DISTRICTS, TIERS, TOTAL_DIFFERENCES } from "./scenes.js";
 import { remaining, foundCount } from "./state.js";
 
 export const VIEW_W = 1280;
@@ -15,9 +16,9 @@ export const PANELS = [
   { x: 654, y: 92 },
 ];
 const PAPER = "#fff3d6";
-const AMBER = "#ffb52e";
+const AMBER = "#f6b73c";
 const LIME = "#8ee63a";
-const CHILI = "#e8442e";
+const CHILI = "#e4572e";
 const FONT = '"Trebuchet MS","Segoe UI",sans-serif';
 
 export const BUTTONS = [
@@ -42,52 +43,161 @@ function roundBox(ctx, x, y, w, h, r, fill, stroke, lineWidth = 3) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
 }
 
-// The shared street: dusk sky, rooftops, bunting, striped awnings, wooden
-// counters and cobbles. Seeded once per scene, drawn identically twice.
-function drawBackdrop(ctx, scene) {
+function drawSky(ctx, scene, rng) {
   const { def } = scene;
-  const rng = makeRng(scene.backdropSeed);
   const sky = ctx.createLinearGradient(0, 0, 0, PANEL_H);
   sky.addColorStop(0, def.skyTop);
-  sky.addColorStop(0.55, def.skyLow);
-  sky.addColorStop(0.56, "#4a2f3f");
+  sky.addColorStop(0.62, def.skyLow);
+  sky.addColorStop(0.63, "#3d2a44");
   sky.addColorStop(1, "#2c1e33");
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, PANEL_W, PANEL_H);
-
   ctx.fillStyle = "rgba(255,243,214,0.9)";
-  for (let i = 0; i < 46; i++) {
-    const sx = rng.range(6, PANEL_W - 6), sy = rng.range(6, 190), sr = rng.range(1, 2.6);
-    ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 42; i++) {
+    ctx.beginPath();
+    ctx.arc(rng.range(6, PANEL_W - 6), rng.range(6, 170), rng.range(1, 2.6), 0, Math.PI * 2);
+    ctx.fill();
   }
-  ctx.beginPath(); ctx.arc(PANEL_W - 64, 52, 27, 0, Math.PI * 2);
+  ctx.beginPath(); ctx.arc(PANEL_W - 58, 50, 26, 0, Math.PI * 2);
   ctx.fillStyle = "#ffe9a8"; ctx.fill();
   ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
-  ctx.beginPath(); ctx.arc(PANEL_W - 76, 44, 6, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(180,140,60,0.5)"; ctx.fill();
+}
 
-  // Rooftop silhouettes behind the stalls.
-  let bx = -10;
-  while (bx < PANEL_W) {
-    const bw = rng.range(78, 128), bh = rng.range(150, 235);
-    ctx.fillStyle = rng.pick(["#2e2450", "#382a58", "#2a2148"]);
-    ctx.fillRect(bx, 300 - bh, bw, bh);
+// One silhouette per district pattern: the street itself tells the hunter
+// which district this is before a single prop is scanned.
+function drawDistrictSilhouette(ctx, scene, rng) {
+  const { def } = scene;
+  const dark = "#2a2148";
+  const darker = "#201839";
+  ctx.fillStyle = dark;
+
+  if (def.pattern === "ferris") {
+    ctx.strokeStyle = darker; ctx.lineWidth = 13;
+    ctx.beginPath(); ctx.arc(306, 238, 205, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 6;
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(306, 238);
+      ctx.lineTo(306 + Math.cos(a) * 205, 238 + Math.sin(a) * 205); ctx.stroke();
+    }
+    ctx.lineWidth = 15;
+    ctx.beginPath(); ctx.moveTo(306, 238); ctx.lineTo(196, 540);
+    ctx.moveTo(306, 238); ctx.lineTo(416, 540); ctx.stroke();
+    ctx.beginPath(); ctx.arc(306, 238, 30, 0, Math.PI * 2);
+    ctx.fillStyle = AMBER; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+  } else if (def.pattern === "stage") {
+    ctx.fillStyle = "#4a1f3d";
+    ctx.fillRect(0, 60, 74, 480); ctx.fillRect(PANEL_W - 74, 60, 74, 480);
+    ctx.fillRect(0, 40, PANEL_W, 64);
+    ctx.fillStyle = def.awningA;
+    for (let i = 0; i < 12; i++) {
+      ctx.beginPath();
+      ctx.arc(26 + i * 51, 104, 26, 0, Math.PI); ctx.fill();
+    }
+    ctx.fillStyle = "#54341d";
+    ctx.fillRect(60, 428, PANEL_W - 120, 26);
+    ctx.fillRect(110, 462, PANEL_W - 220, 26);
+    ctx.fillRect(160, 496, PANEL_W - 320, 26);
+  } else if (def.pattern === "pier" || def.pattern === "harbour") {
+    ctx.fillStyle = "#173a5e";
+    ctx.fillRect(0, 330, PANEL_W, PANEL_H - 330);
+    ctx.strokeStyle = "rgba(255,243,214,0.35)"; ctx.lineWidth = 3;
+    for (let i = 0; i < 16; i++) {
+      const y = 356 + rng.range(0, 160), x = rng.range(0, PANEL_W - 70);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rng.range(34, 70), y); ctx.stroke();
+    }
+    ctx.fillStyle = "#6e4525";
     ctx.beginPath();
-    ctx.moveTo(bx - 6, 300 - bh); ctx.lineTo(bx + bw / 2, 300 - bh - rng.range(22, 40));
-    ctx.lineTo(bx + bw + 6, 300 - bh); ctx.closePath();
-    ctx.fillStyle = "#241a42"; ctx.fill();
-    bx += bw + rng.range(2, 14);
+    ctx.moveTo(0, 300); ctx.lineTo(PANEL_W, 470); ctx.lineTo(PANEL_W, 512); ctx.lineTo(0, 352);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#4c2f18"; ctx.lineWidth = 3;
+    for (let i = 0; i < 11; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 62, 300 + i * 15.5); ctx.lineTo(i * 62, 352 + i * 16); ctx.stroke();
+    }
+  } else if (def.pattern === "train") {
+    ctx.fillStyle = "#33255f";
+    ctx.fillRect(24, 108, PANEL_W - 48, 300);
+    ctx.fillStyle = darker;
+    ctx.beginPath();
+    ctx.moveTo(8, 112); ctx.lineTo(70, 66); ctx.lineTo(PANEL_W - 70, 66); ctx.lineTo(PANEL_W - 8, 112);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = def.awningA;
+    ctx.fillRect(24, 372, PANEL_W - 48, 22);
+    ctx.fillStyle = "#3a2b45";
+    ctx.fillRect(0, 452, PANEL_W, PANEL_H - 452);
+    ctx.strokeStyle = "#171233"; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(0, 500); ctx.lineTo(PANEL_W, 500); ctx.stroke();
+    for (let i = 0; i < 12; i++) ctx.fillRect(14 + i * 52, 492, 26, 16);
+  } else if (def.pattern === "shelves") {
+    ctx.fillStyle = "#3d2a44";
+    ctx.fillRect(18, 84, PANEL_W - 36, 430);
+    ctx.fillStyle = "#54341d";
+    for (const y of [216, 384, 514]) ctx.fillRect(30, y, PANEL_W - 60, 14);
+    ctx.fillRect(30, 84, 14, 430); ctx.fillRect(PANEL_W - 44, 84, 14, 430);
+    ctx.fillRect(298, 84, 14, 430);
+  } else if (def.pattern === "garden") {
+    ctx.fillStyle = "#1e4636";
+    for (let i = 0; i < 9; i++) {
+      ctx.beginPath();
+      ctx.arc(36 + i * 68, 516, 44, Math.PI, 0); ctx.fill();
+    }
+    ctx.beginPath(); ctx.ellipse(306, 486, 128, 30, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#2a7a9d"; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,243,214,0.8)"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(306, 478);
+    ctx.quadraticCurveTo(276, 396, 244, 452);
+    ctx.moveTo(306, 478); ctx.quadraticCurveTo(306, 388, 306, 452);
+    ctx.moveTo(306, 478); ctx.quadraticCurveTo(336, 396, 368, 452); ctx.stroke();
+  } else if (def.pattern === "parade") {
+    ctx.fillStyle = dark;
+    ctx.fillRect(0, 150, 96, 390); ctx.fillRect(PANEL_W - 96, 150, 96, 390);
+    ctx.beginPath();
+    ctx.moveTo(96, 540); ctx.lineTo(252, 330); ctx.lineTo(360, 330); ctx.lineTo(PANEL_W - 96, 540);
+    ctx.closePath(); ctx.fillStyle = "#4a3450"; ctx.fill();
+    ctx.strokeStyle = AMBER; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(306, 330, 150, Math.PI, 0); ctx.stroke();
+  } else {
+    // Food row, midway, cloth, spice: rooftops and stall awnings, with
+    // the district awning colours carrying the identity.
+    let bx = -10;
+    while (bx < PANEL_W) {
+      const bw = rng.range(84, 130), bh = rng.range(140, 220);
+      ctx.fillStyle = rng.pick(["#2e2450", "#382a58", "#2a2148"]);
+      ctx.fillRect(bx, 308 - bh, bw, bh);
+      ctx.beginPath();
+      ctx.moveTo(bx - 6, 308 - bh); ctx.lineTo(bx + bw / 2, 308 - bh - rng.range(22, 38));
+      ctx.lineTo(bx + bw + 6, 308 - bh); ctx.closePath();
+      ctx.fillStyle = darker; ctx.fill();
+      bx += bw + rng.range(2, 12);
+    }
+    for (let stall = 0; stall < 3; stall++) {
+      const sx = stall * (PANEL_W / 3), sw = PANEL_W / 3;
+      for (let stripe = 0; stripe < 8; stripe++) {
+        ctx.fillStyle = stripe % 2 ? def.awningB : def.awningA;
+        const x0 = sx + (stripe * sw) / 8, x1 = sx + ((stripe + 1) * sw) / 8;
+        ctx.beginPath();
+        ctx.moveTo(x0, 356); ctx.lineTo(x1, 356);
+        ctx.lineTo(x1 + 8, 398); ctx.lineTo(x0 - 8, 398);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = INK; ctx.lineWidth = 3;
+      ctx.strokeRect(sx - 4, 356, sw + 8, 42);
+      ctx.fillStyle = "#6e4525";
+      ctx.fillRect(sx + 4, 486, sw - 8, 22);
+    }
   }
 
-  // Bunting strings sagging across the street.
-  for (const [y0, sag] of [[26, 34], [104, 28]]) {
+  // Bunting over every street except the stage and the carriage.
+  if (!["stage", "train", "shelves"].includes(def.pattern)) {
     ctx.strokeStyle = "rgba(20,12,34,0.8)"; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(0, y0);
-    ctx.quadraticCurveTo(PANEL_W / 2, y0 + sag * 2, PANEL_W, y0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 24);
+    ctx.quadraticCurveTo(PANEL_W / 2, 92, PANEL_W, 24); ctx.stroke();
     for (let i = 0; i < 14; i++) {
       const t = (i + 0.5) / 14;
       const fx = t * PANEL_W;
-      const fy = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (y0 + sag * 2) + t * t * y0;
+      const fy = (1 - t) * (1 - t) * 24 + 2 * (1 - t) * t * 92 + t * t * 24;
       ctx.beginPath();
       ctx.moveTo(fx - 13, fy); ctx.lineTo(fx + 13, fy); ctx.lineTo(fx, fy + 26);
       ctx.closePath();
@@ -96,63 +206,20 @@ function drawBackdrop(ctx, scene) {
     }
   }
 
-  // Stall awnings and counters: three stalls shoulder to shoulder.
-  for (let stall = 0; stall < 3; stall++) {
-    const sx = stall * (PANEL_W / 3);
-    const sw = PANEL_W / 3;
-    for (let stripe = 0; stripe < 8; stripe++) {
-      ctx.fillStyle = stripe % 2 ? def.awningB : def.awningA;
-      const x0 = sx + (stripe * sw) / 8, x1 = sx + ((stripe + 1) * sw) / 8;
-      ctx.beginPath();
-      ctx.moveTo(x0, 322); ctx.lineTo(x1, 322);
-      ctx.lineTo(x1 + 8, 368); ctx.lineTo(x0 - 8, 368);
-      ctx.closePath(); ctx.fill();
-    }
-    ctx.strokeStyle = INK; ctx.lineWidth = 3;
-    ctx.strokeRect(sx - 4, 322, sw + 8, 46);
-    ctx.fillStyle = "rgba(255,183,94,0.28)";
-    ctx.fillRect(sx + 8, 368, sw - 16, 104);
-    // Shelf rows of jars and tins behind the goods, same in both panels.
-    for (const shelfY of [396, 428]) {
-      ctx.fillStyle = "#54341d";
-      ctx.fillRect(sx + 14, shelfY + 16, sw - 28, 5);
-      for (let jar = 0; jar < 7; jar++) {
-        const jx = sx + 28 + jar * ((sw - 52) / 6) + rng.range(-3, 3);
-        ctx.fillStyle = rng.pick(["#c96f4a", "#7ac74f", "#e8b64c", "#4d96ff", "#ff7bac"]);
-        ctx.beginPath(); ctx.roundRect(jx - 8, shelfY - 6, 16, 22, 4); ctx.fill();
-        ctx.strokeStyle = "rgba(36,21,54,0.65)"; ctx.lineWidth = 2; ctx.stroke();
-      }
-    }
-    ctx.fillStyle = "#6e4525";
-    ctx.fillRect(sx + 4, 452, sw - 8, 22);
-    ctx.strokeStyle = "#4c2f18"; ctx.lineWidth = 2;
-    for (let plank = 1; plank < 5; plank++) {
-      ctx.beginPath();
-      ctx.moveTo(sx + 4, 452 + plank * 4.4); ctx.lineTo(sx + sw - 4, 452 + plank * 4.4);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = INK; ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(sx + 12, 368); ctx.lineTo(sx + 12, 500);
-    ctx.moveTo(sx + sw - 12, 368); ctx.lineTo(sx + sw - 12, 500);
-    ctx.stroke();
+  if (!["pier", "harbour", "train"].includes(def.pattern)) {
+    ctx.fillStyle = "rgba(58,43,69,0.92)";
+    ctx.fillRect(0, 500, PANEL_W, PANEL_H - 500);
+    ctx.beginPath(); ctx.ellipse(PANEL_W * 0.3, 524, 74, 9, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(246,183,60,0.32)"; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(PANEL_W * 0.76, 532, 56, 8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(46,196,182,0.28)"; ctx.fill();
   }
+}
 
-  // Cobbles with puddle shine.
-  ctx.fillStyle = "#3a2b45";
-  ctx.fillRect(0, 500, PANEL_W, PANEL_H - 500);
-  for (let row = 0; row < 3; row++) {
-    for (let i = 0; i < 16; i++) {
-      const cx = (i + (row % 2) * 0.5) * (PANEL_W / 15) + rng.range(-4, 4);
-      const cy = 512 + row * 15;
-      ctx.beginPath(); ctx.ellipse(cx, cy, 19, 7, 0, 0, Math.PI * 2);
-      ctx.fillStyle = rng.pick(["#463657", "#4f3d63", "#3f3154"]); ctx.fill();
-    }
-  }
-  ctx.beginPath(); ctx.ellipse(PANEL_W * 0.3, 524, 74, 9, 0, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255,181,46,0.35)"; ctx.fill();
-  ctx.beginPath(); ctx.ellipse(PANEL_W * 0.76, 532, 56, 8, 0, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(46,196,182,0.3)"; ctx.fill();
+function drawBackdrop(ctx, scene) {
+  const rng = makeRng(scene.backdropSeed);
+  drawSky(ctx, scene, rng);
+  drawDistrictSilhouette(ctx, scene, rng);
 }
 
 function drawPanelContent(ctx, scene, side) {
@@ -164,18 +231,18 @@ function drawPanelContent(ctx, scene, side) {
 
 function drawFoundRing(ctx, diff, elapsed) {
   const pop = Math.min(1, (elapsed - diff.foundAt) * 4);
-  const r = Math.min(47, Math.max(30, diff.r * 0.8)) * (1.25 - 0.25 * pop);
+  const r = Math.min(49, Math.max(32, diff.r * 0.82)) * (1.25 - 0.25 * pop);
   ctx.beginPath(); ctx.arc(diff.x, diff.y, r, 0, Math.PI * 2);
-  ctx.strokeStyle = PAPER; ctx.lineWidth = 9; ctx.stroke();
+  ctx.strokeStyle = PAPER; ctx.lineWidth = 10; ctx.stroke();
   ctx.beginPath(); ctx.arc(diff.x, diff.y, r, 0, Math.PI * 2);
-  ctx.strokeStyle = LIME; ctx.lineWidth = 5.5; ctx.stroke();
+  ctx.strokeStyle = LIME; ctx.lineWidth = 6; ctx.stroke();
   const bx = diff.x + r * 0.72, by = diff.y - r * 0.72;
-  ctx.beginPath(); ctx.arc(bx, by, 13, 0, Math.PI * 2);
+  ctx.beginPath(); ctx.arc(bx, by, 14, 0, Math.PI * 2);
   ctx.fillStyle = LIME; ctx.fill();
   ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
-  ctx.strokeStyle = INK; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.moveTo(bx - 6, by); ctx.lineTo(bx - 1.5, by + 5); ctx.lineTo(bx + 7, by - 5);
+  ctx.moveTo(bx - 7, by); ctx.lineTo(bx - 2, by + 6); ctx.lineTo(bx + 8, by - 6);
   ctx.stroke();
 }
 
@@ -191,81 +258,86 @@ function drawPanel(ctx, game, side) {
   }
   if (game.hintDiffId >= 0 && game.elapsed < game.hintUntil) {
     const diff = game.scene.diffs[game.hintDiffId];
-    const pulse = 44 + Math.sin(game.elapsed * 6) * 7;
+    const pulse = 46 + Math.sin(game.elapsed * 6) * 7;
     ctx.beginPath(); ctx.arc(diff.x, diff.y, pulse, 0, Math.PI * 2);
-    ctx.strokeStyle = AMBER; ctx.lineWidth = 6;
-    ctx.setLineDash([14, 9]); ctx.stroke(); ctx.setLineDash([]);
-    ctx.beginPath(); ctx.arc(diff.x, diff.y, pulse + 9, 0, Math.PI * 2);
-    ctx.strokeStyle = PAPER; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = AMBER; ctx.lineWidth = 7;
+    ctx.setLineDash([15, 9]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(diff.x, diff.y, pulse + 10, 0, Math.PI * 2);
+    ctx.strokeStyle = PAPER; ctx.lineWidth = 3; ctx.stroke();
   }
   for (const miss of game.misses) {
     const age = game.elapsed - miss.at;
     if (age > 1.1) continue;
     ctx.globalAlpha = 1 - age / 1.1;
-    ctx.strokeStyle = CHILI; ctx.lineWidth = 7; ctx.lineCap = "round";
+    ctx.strokeStyle = CHILI; ctx.lineWidth = 8; ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(miss.x - 15, miss.y - 15); ctx.lineTo(miss.x + 15, miss.y + 15);
-    ctx.moveTo(miss.x + 15, miss.y - 15); ctx.lineTo(miss.x - 15, miss.y + 15);
+    ctx.moveTo(miss.x - 16, miss.y - 16); ctx.lineTo(miss.x + 16, miss.y + 16);
+    ctx.moveTo(miss.x + 16, miss.y - 16); ctx.lineTo(miss.x - 16, miss.y + 16);
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
   if (game.lens.on && game.lens.panel === side) {
-    const { x, y } = game.lens;
+    // Keep the whole lens inside the panel, even at the picture edge.
+    const x = Math.max(96, Math.min(PANEL_W - 96, game.lens.x));
+    const y = Math.max(96, Math.min(PANEL_H - 96, game.lens.y));
     ctx.save();
-    ctx.beginPath(); ctx.arc(x, y, 92, 0, Math.PI * 2); ctx.clip();
+    ctx.beginPath(); ctx.arc(x, y, 94, 0, Math.PI * 2); ctx.clip();
     ctx.translate(x, y); ctx.scale(1.9, 1.9); ctx.translate(-x, -y);
     drawPanelContent(ctx, game.scene, side);
     for (const diff of game.scene.diffs) if (diff.found) drawFoundRing(ctx, diff, game.elapsed);
     ctx.restore();
-    ctx.beginPath(); ctx.arc(x, y, 92, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(x, y, 94, 0, Math.PI * 2);
     ctx.strokeStyle = PAPER; ctx.lineWidth = 8; ctx.stroke();
-    ctx.beginPath(); ctx.arc(x, y, 92, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(x, y, 94, 0, Math.PI * 2);
     ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
-    ctx.strokeStyle = INK; ctx.lineWidth = 11; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(x + 66, y + 66); ctx.lineTo(x + 112, y + 112); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 12; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x + 68, y + 68); ctx.lineTo(x + 114, y + 114); ctx.stroke();
   }
   if (game.reticle.visible && game.reticle.panel === side) {
     const { x, y } = game.reticle;
-    ctx.strokeStyle = PAPER; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = CHILI; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = PAPER; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(x, y, 27, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = CHILI; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.arc(x, y, 27, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(x - 38, y); ctx.lineTo(x - 14, y); ctx.moveTo(x + 14, y); ctx.lineTo(x + 38, y);
-    ctx.moveTo(x, y - 38); ctx.lineTo(x, y - 14); ctx.moveTo(x, y + 14); ctx.lineTo(x, y + 38);
+    ctx.moveTo(x - 40, y); ctx.lineTo(x - 15, y); ctx.moveTo(x + 15, y); ctx.lineTo(x + 40, y);
+    ctx.moveTo(x, y - 40); ctx.lineTo(x, y - 15); ctx.moveTo(x, y + 15); ctx.lineTo(x, y + 40);
     ctx.stroke();
   }
   ctx.restore();
   roundBox(ctx, origin.x, origin.y, PANEL_W, PANEL_H, 12, null, INK, 4);
-  const tag = side === 0 ? "STALL A" : "STALL B";
-  roundBox(ctx, origin.x + 12, origin.y + 12, 104, 34, 8, INK, AMBER, 2.5);
-  text(ctx, tag, origin.x + 64, origin.y + 30, 19, PAPER, "center");
+  const tag = side === 0 ? "PICTURE A" : "PICTURE B";
+  roundBox(ctx, origin.x + 12, origin.y + 12, 128, 36, 8, INK, AMBER, 2.5);
+  text(ctx, tag, origin.x + 76, origin.y + 31, 20, PAPER, "center");
 }
 
 function drawHud(ctx, game, soundOn) {
   const left = remaining(game);
-  text(ctx, `Stall ${game.sceneIndex + 1} of ${SCENE_DEFS.length}`, 16, 26, 21, AMBER);
-  text(ctx, game.scene.def.name, 16, 58, 30, PAPER);
+  const def = game.scene.def;
+  const modeLabel = game.playMode === "blitz" ? "BLITZ" : "CAMPAIGN";
+  text(ctx, `District ${game.districtIndex + 1}/${DISTRICTS.length} · Tier ${def.tier + 1} · ${modeLabel}`,
+    16, 24, 21, AMBER);
+  text(ctx, def.name, 16, 58, 31, PAPER);
 
   // The remaining counter is the loudest thing on screen, by design.
-  roundBox(ctx, 452, 8, 376, 70, 14, CHILI, PAPER, 4);
-  text(ctx, `${left} LEFT TO FIND`, 640, 44, 40, PAPER, "center");
+  roundBox(ctx, 446, 8, 388, 70, 14, CHILI, PAPER, 4);
+  text(ctx, `${left} LEFT TO FIND`, 640, 44, 41, PAPER, "center");
 
-  const frac = Math.max(0, game.timeLeft / game.scene.timeLimit);
-  text(ctx, `${Math.ceil(game.timeLeft)}s`, 1264, 26, 30, frac < 0.2 ? CHILI : PAPER, "right");
-  roundBox(ctx, 924, 46, 340, 22, 11, "#2c2145", PAPER, 2.5);
+  const limit = game.playMode === "blitz" ? 150 : game.scene.timeLimit;
+  const frac = Math.max(0, Math.min(1, game.timeLeft / limit));
+  text(ctx, `${Math.ceil(game.timeLeft)}s`, 1264, 24, 31, frac < 0.2 ? CHILI : PAPER, "right");
+  roundBox(ctx, 924, 44, 340, 22, 11, "#2c2145", PAPER, 2.5);
   if (frac > 0) {
-    roundBox(ctx, 927, 49, Math.max(14, 334 * frac), 16, 8,
+    roundBox(ctx, 927, 47, Math.max(14, 334 * frac), 16, 8,
       frac < 0.2 ? CHILI : frac < 0.45 ? AMBER : LIME, null);
   }
-  text(ctx, `Score ${game.score}   Streak x${game.streak}   Hints ${game.hintsLeft}`,
-    16, 672, 22, PAPER);
-  text(ctx, `Sound ${soundOn ? "on" : "off"} (S)`, 1264, 82, 16, PAPER, "right", 700);
-  // Progress pips: one lantern dot per difference.
-  const total = game.scene.diffs.length;
-  const startX = 640 - (total - 1) * 11;
+  text(ctx, `Atlas ${game.campaignFound}/${TOTAL_DIFFERENCES} · ${game.score} pts · Streak x${game.streak} · Hints ${game.hintsLeft}`,
+    16, 700, 20, PAPER);
+  text(ctx, `Sound ${soundOn ? "on" : "off"} (S)`, 1264, 80, 16, PAPER, "right", 700);
+  // Progress pips ride the centre divider: one lantern dot per
+  // difference, lit as finds land, never covering the pictures.
   game.scene.diffs.forEach((diff, i) => {
-    ctx.beginPath(); ctx.arc(startX + i * 22, 672, 8.5, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(640, 176 + i * 38, 10, 0, Math.PI * 2);
     ctx.fillStyle = diff.found ? LIME : "#4a3d6e"; ctx.fill();
     ctx.strokeStyle = PAPER; ctx.lineWidth = 2.5; ctx.stroke();
   });
@@ -274,48 +346,54 @@ function drawHud(ctx, game, soundOn) {
     text(ctx, b.label, b.x + b.w / 2, b.y + b.h / 2 + 1, 19, PAPER, "center");
   }
   if (game.elapsed < game.messageUntil && game.mode === "playing") {
-    ctx.font = `900 24px ${FONT}`;
-    const w = ctx.measureText(game.message).width + 44;
-    roundBox(ctx, 640 - w / 2, 596, w, 42, 21, INK, AMBER, 3);
-    text(ctx, game.message, 640, 618, 24, PAPER, "center");
+    // The message pill lives in the bottom strip, over the score line,
+    // so it never hides a ring or an unfound difference in the pictures.
+    ctx.font = `900 21px ${FONT}`;
+    const w = Math.min(820, ctx.measureText(game.message).width + 40);
+    roundBox(ctx, 16, 640, w, 36, 18, INK, AMBER, 3);
+    text(ctx, game.message, 16 + w / 2, 659, 21, PAPER, "center");
   }
 }
 
+// The atlas map: twelve districts in three tier bands, cleared districts
+// stamped, so campaign progress reads at a glance.
 function drawMap(ctx, game) {
   ctx.fillStyle = "#171233";
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  text(ctx, "Market Map", 640, 52, 46, PAPER, "center");
-  text(ctx, "Pick a stall. Later stalls hide more differences in less time. Press M to go back.",
-    640, 92, 21, AMBER, "center", 700);
-  const cols = 5, cardW = 232, cardH = 128, gap = 16;
-  const x0 = (VIEW_W - cols * cardW - (cols - 1) * gap) / 2, y0 = 122;
-  SCENE_DEFS.forEach((def, i) => {
+  text(ctx, "Pasar Malam Atlas", 640, 46, 46, PAPER, "center");
+  text(ctx, `12 districts, ${TOTAL_DIFFERENCES} differences, 3 tiers. Found ${game.campaignFound} so far. Pick a district, M to go back.`,
+    640, 86, 21, AMBER, "center", 700);
+  const cols = 4, cardW = 292, cardH = 168, gap = 16;
+  const x0 = (VIEW_W - cols * cardW - (cols - 1) * gap) / 2, y0 = 112;
+  DISTRICTS.forEach((def, i) => {
     const cx = x0 + (i % cols) * (cardW + gap);
     const cy = y0 + Math.floor(i / cols) * (cardH + gap);
     const sky = ctx.createLinearGradient(cx, cy, cx, cy + cardH);
     sky.addColorStop(0, def.skyTop); sky.addColorStop(1, def.skyLow);
-    roundBox(ctx, cx, cy, cardW, cardH, 12, null, null);
     ctx.save();
     ctx.beginPath(); ctx.roundRect(cx, cy, cardW, cardH, 12); ctx.clip();
     ctx.fillStyle = sky; ctx.fillRect(cx, cy, cardW, cardH);
     for (let stripe = 0; stripe < 8; stripe++) {
       ctx.fillStyle = stripe % 2 ? def.awningB : def.awningA;
-      ctx.fillRect(cx + (stripe * cardW) / 8, cy + 62, cardW / 8, 20);
+      ctx.fillRect(cx + (stripe * cardW) / 8, cy + 78, cardW / 8, 24);
     }
-    ctx.fillStyle = "rgba(23,18,51,0.82)";
-    ctx.fillRect(cx, cy + 82, cardW, cardH - 82);
+    ctx.fillStyle = "rgba(23,18,51,0.86)";
+    ctx.fillRect(cx, cy + 102, cardW, cardH - 102);
     ctx.restore();
-    const selected = i === game.sceneIndex;
+    const selected = i === game.districtIndex;
     roundBox(ctx, cx, cy, cardW, cardH, 12, null, selected ? LIME : PAPER, selected ? 5 : 2);
-    text(ctx, `${i + 1}. ${def.name}`, cx + 12, cy + 24, 16.5, PAPER);
-    text(ctx, `${differenceCount(i)} differences`, cx + 12, cy + 104, 18, AMBER, "left", 700);
-    if (game.clearedScenes.has(i)) {
-      ctx.beginPath(); ctx.arc(cx + cardW - 26, cy + 26, 16, 0, Math.PI * 2);
+    text(ctx, `${i + 1}. ${def.name}`, cx + 14, cy + 28, 21, PAPER);
+    text(ctx, TIERS[def.tier].name, cx + 14, cy + 58, 18, AMBER, "left", 700);
+    text(ctx, "11 differences", cx + 14, cy + 126, 20, PAPER, "left", 700);
+    text(ctx, TIERS[def.tier].note, cx + 14, cy + 152, 16, "#cfc4ee", "left", 700);
+    if (game.clearedDistricts.has(i)) {
+      ctx.beginPath(); ctx.arc(cx + cardW - 30, cy + 30, 18, 0, Math.PI * 2);
       ctx.fillStyle = LIME; ctx.fill();
       ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(cx + cardW - 34, cy + 26); ctx.lineTo(cx + cardW - 28, cy + 33);
-      ctx.lineTo(cx + cardW - 17, cy + 18); ctx.stroke();
+      ctx.moveTo(cx + cardW - 39, cy + 30); ctx.lineTo(cx + cardW - 32, cy + 38);
+      ctx.lineTo(cx + cardW - 20, cy + 21); ctx.stroke();
+      text(ctx, "CLEARED", cx + cardW - 14, cy + 130, 18, LIME, "right");
     }
   });
 }
@@ -324,7 +402,7 @@ function drawOverlay(ctx, game) {
   if (game.mode === "playing" || game.mode === "map") return;
   ctx.fillStyle = "rgba(18,11,36,0.72)";
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  roundBox(ctx, 340, 190, 600, 330, 20, "#241a42", AMBER, 4);
+  roundBox(ctx, 320, 190, 640, 330, 20, "#241a42", AMBER, 4);
   if (game.mode === "paused") {
     text(ctx, "Paused", 640, 280, 54, PAPER, "center");
     text(ctx, "The lanterns wait for you.", 640, 340, 24, AMBER, "center", 700);
@@ -332,29 +410,25 @@ function drawOverlay(ctx, game) {
     return;
   }
   const cleared = game.mode === "cleared";
-  text(ctx, cleared ? "Stall cleared!" : "Lanterns out!", 640, 262, 52,
-    cleared ? LIME : CHILI, "center");
+  const lastDistrict = game.districtIndex >= DISTRICTS.length - 1;
+  text(ctx, cleared ? (lastDistrict ? "Atlas complete!" : "District cleared!") : "Lanterns out!",
+    640, 262, 52, cleared ? LIME : CHILI, "center");
   text(ctx, cleared
-    ? `All ${game.scene.diffs.length} differences found with ${Math.ceil(game.timeLeft)}s to spare.`
+    ? `All ${game.scene.diffs.length} differences found with ${Math.ceil(game.timeLeft)}s to spare. Atlas ${game.campaignFound}/${TOTAL_DIFFERENCES}.`
     : `You found ${foundCount(game)} of ${game.scene.diffs.length}. The rest stay hidden tonight.`,
     640, 322, 23, PAPER, "center", 700);
   text(ctx, `Score ${game.score}    Best streak x${game.bestStreak}`, 640, 372, 28, AMBER, "center");
-  text(ctx, cleared ? "Press N for the next stall, M for the map"
-    : "Press R to retry this stall, M for the map", 640, 442, 25, PAPER, "center");
+  text(ctx, cleared && !lastDistrict ? "Press N for the next district, M for the atlas map"
+    : "Press R to retry this district, M for the atlas map", 640, 442, 25, PAPER, "center");
 }
 
 export function drawFrame(ctx, game, soundOn) {
   ctx.fillStyle = "#171233";
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  // Centre divider lantern between the twins.
   ctx.strokeStyle = AMBER; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(640, 92); ctx.lineTo(640, 632); ctx.stroke();
   drawPanel(ctx, game, 0);
   drawPanel(ctx, game, 1);
-  ctx.beginPath(); ctx.ellipse(640, 362, 17, 23, 0, 0, Math.PI * 2);
-  ctx.fillStyle = AMBER; ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
-  text(ctx, "?", 640, 363, 26, INK, "center");
   drawHud(ctx, game, soundOn);
   if (game.mode === "map") drawMap(ctx, game);
   drawOverlay(ctx, game);
