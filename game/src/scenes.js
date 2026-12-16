@@ -182,8 +182,19 @@ function mutate(rng, twin, kind, tier) {
   else if (kind === "glyph") {
     const pool = twin.type === "banner" ? BANNER_WORDS : SIGN_WORDS;
     twin.glyph = pool[(pool.indexOf(twin.glyph) + rng.int(1, pool.length - 1)) % pool.length];
+  } else if (kind === "recolor" && tier === 2) {
+    // Master tier recolors stay in the same hue family and touch only the
+    // main paint: a green horse turns teal, never white, and a person's
+    // hat and ball keep their colours so the lie stays a near colour.
+    const NEAR = {
+      "#e8442e": "#ff8c42", "#ffb52e": "#ff8c42", "#2ec4b6": "#00b4d8",
+      "#ff7bac": "#9b5de5", "#7ac74f": "#2ec4b6", "#4d96ff": "#00b4d8",
+      "#f6f0e6": "#ffb52e", "#ff8c42": "#e8442e", "#9b5de5": "#ff7bac",
+      "#00b4d8": "#2ec4b6",
+    };
+    twin.color = NEAR[twin.color] || twin.alt;
   } else if (kind === "recolor") {
-    const shift = tier === 2 ? rng.pick([2, PROP_COLORS.length - 2]) : rng.int(3, PROP_COLORS.length - 3);
+    const shift = rng.int(3, PROP_COLORS.length - 3);
     twin.color = PROP_COLORS[(PROP_COLORS.indexOf(twin.color) + shift) % PROP_COLORS.length];
     twin.alt = PROP_COLORS[(PROP_COLORS.indexOf(twin.alt) + shift) % PROP_COLORS.length];
   }

@@ -106,10 +106,24 @@ function drawDistrictSilhouette(ctx, scene, rng) {
       const y = 356 + rng.range(0, 160), x = rng.range(0, PANEL_W - 70);
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rng.range(34, 70), y); ctx.stroke();
     }
+    // Distant boat silhouettes and mooring posts give the water depth.
+    ctx.fillStyle = "#12283f";
+    for (const [bx, by, bs] of [[70, 318, 1], [430, 306, 0.8], [540, 330, 1.15]]) {
+      ctx.beginPath();
+      ctx.moveTo(bx - 44 * bs, by); ctx.lineTo(bx + 44 * bs, by);
+      ctx.lineTo(bx + 28 * bs, by + 16 * bs); ctx.lineTo(bx - 28 * bs, by + 16 * bs);
+      ctx.closePath(); ctx.fill();
+      ctx.fillRect(bx - 2, by - 52 * bs, 4, 52 * bs);
+      ctx.beginPath();
+      ctx.moveTo(bx + 3, by - 50 * bs); ctx.lineTo(bx + 34 * bs, by - 4); ctx.lineTo(bx + 3, by - 4);
+      ctx.closePath(); ctx.fill();
+    }
     ctx.fillStyle = "#6e4525";
     ctx.beginPath();
     ctx.moveTo(0, 300); ctx.lineTo(PANEL_W, 470); ctx.lineTo(PANEL_W, 512); ctx.lineTo(0, 352);
     ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#4c2f18";
+    for (let i = 0; i < 8; i++) ctx.fillRect(36 + i * 76, 330 + i * 21, 10, 58);
     ctx.strokeStyle = "#4c2f18"; ctx.lineWidth = 3;
     for (let i = 0; i < 11; i++) {
       ctx.beginPath();
@@ -158,6 +172,25 @@ function drawDistrictSilhouette(ctx, scene, rng) {
     ctx.closePath(); ctx.fillStyle = "#4a3450"; ctx.fill();
     ctx.strokeStyle = AMBER; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.arc(306, 330, 150, Math.PI, 0); ctx.stroke();
+    // Lantern strings and a crowd silhouette fill the avenue so the
+    // parade reads as a street, not icons on a gradient.
+    for (const [x0, y0, x1, y1] of [[96, 190, 306, 300], [516, 190, 306, 300], [96, 330, 252, 420], [516, 330, 360, 420]]) {
+      ctx.strokeStyle = "rgba(20,12,34,0.85)"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      for (let i = 1; i < 6; i++) {
+        const t = i / 6;
+        ctx.beginPath();
+        ctx.ellipse(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + 12, 9, 12, 0, 0, Math.PI * 2);
+        ctx.fillStyle = [AMBER, "#ff7bac", "#2ec4b6"][i % 3]; ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+    ctx.fillStyle = "#1c1430";
+    for (let i = 0; i < 14; i++) {
+      const cx = 24 + i * 44, cy = 532 - (i % 3) * 7;
+      ctx.beginPath(); ctx.arc(cx, cy - 26, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(cx - 15, cy - 16, 30, 30);
+    }
   } else {
     // Food row, midway, cloth, spice: rooftops and stall awnings, with
     // the district awning colours carrying the identity.
@@ -383,7 +416,7 @@ function drawMap(ctx, game) {
     const selected = i === game.districtIndex;
     roundBox(ctx, cx, cy, cardW, cardH, 12, null, selected ? LIME : PAPER, selected ? 5 : 2);
     text(ctx, `${i + 1}. ${def.name}`, cx + 14, cy + 28, 21, PAPER);
-    text(ctx, TIERS[def.tier].name, cx + 14, cy + 58, 18, AMBER, "left", 700);
+    text(ctx, `${TIERS[def.tier].name} · ${def.pattern}`, cx + 14, cy + 58, 18, AMBER, "left", 700);
     text(ctx, "11 differences", cx + 14, cy + 126, 20, PAPER, "left", 700);
     text(ctx, TIERS[def.tier].note, cx + 14, cy + 152, 16, "#cfc4ee", "left", 700);
     if (game.clearedDistricts.has(i)) {

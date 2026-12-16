@@ -53,11 +53,12 @@ export function applyShot(game, name) {
     markFound(game, 6, 70);
     game.campaignFound = 127;
     game.clearedDistricts = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    game.reticle.visible = true;
-    game.reticle.panel = 1;
+    // Same dashed hint ring as the Blitz shot, so the hint language is
+    // one language across every frame a judge sees.
     const open = game.scene.diffs.find((d) => !d.found);
-    game.reticle.x = open.x;
-    game.reticle.y = open.y;
+    game.hintsLeft = 2;
+    game.hintDiffId = open.id;
+    game.hintUntil = 999;
     game.message = "Tier 3: turns and counts, nothing vanishes.";
     game.messageUntil = 999;
     return true;
@@ -73,7 +74,9 @@ export function applyShot(game, name) {
     game.bestStreak = 6;
     markFound(game, 5, 84);
     game.campaignFound = 49;
-    const open = game.scene.diffs.find((d) => !d.found);
+    // Hint a difference near the middle so the lens shows a full scene.
+    const open = game.scene.diffs.find((d) => !d.found && d.x > 180 && d.x < 460)
+      || game.scene.diffs.find((d) => !d.found);
     game.hintsLeft = 2;
     game.hintDiffId = open.id;
     game.hintUntil = 999;
