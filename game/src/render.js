@@ -112,6 +112,17 @@ function drawBackdrop(ctx, scene) {
     ctx.strokeRect(sx - 4, 322, sw + 8, 46);
     ctx.fillStyle = "rgba(255,183,94,0.28)";
     ctx.fillRect(sx + 8, 368, sw - 16, 104);
+    // Shelf rows of jars and tins behind the goods, same in both panels.
+    for (const shelfY of [396, 428]) {
+      ctx.fillStyle = "#54341d";
+      ctx.fillRect(sx + 14, shelfY + 16, sw - 28, 5);
+      for (let jar = 0; jar < 7; jar++) {
+        const jx = sx + 28 + jar * ((sw - 52) / 6) + rng.range(-3, 3);
+        ctx.fillStyle = rng.pick(["#c96f4a", "#7ac74f", "#e8b64c", "#4d96ff", "#ff7bac"]);
+        ctx.beginPath(); ctx.roundRect(jx - 8, shelfY - 6, 16, 22, 4); ctx.fill();
+        ctx.strokeStyle = "rgba(36,21,54,0.65)"; ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
     ctx.fillStyle = "#6e4525";
     ctx.fillRect(sx + 4, 452, sw - 8, 22);
     ctx.strokeStyle = "#4c2f18"; ctx.lineWidth = 2;
@@ -153,7 +164,7 @@ function drawPanelContent(ctx, scene, side) {
 
 function drawFoundRing(ctx, diff, elapsed) {
   const pop = Math.min(1, (elapsed - diff.foundAt) * 4);
-  const r = Math.max(30, diff.r * 0.8) * (1.25 - 0.25 * pop);
+  const r = Math.min(47, Math.max(30, diff.r * 0.8)) * (1.25 - 0.25 * pop);
   ctx.beginPath(); ctx.arc(diff.x, diff.y, r, 0, Math.PI * 2);
   ctx.strokeStyle = PAPER; ctx.lineWidth = 9; ctx.stroke();
   ctx.beginPath(); ctx.arc(diff.x, diff.y, r, 0, Math.PI * 2);
@@ -237,8 +248,8 @@ function drawHud(ctx, game, soundOn) {
   text(ctx, game.scene.def.name, 16, 58, 30, PAPER);
 
   // The remaining counter is the loudest thing on screen, by design.
-  roundBox(ctx, 470, 8, 340, 70, 14, CHILI, PAPER, 4);
-  text(ctx, `${left} LEFT TO FIND`, 640, 44, 42, PAPER, "center");
+  roundBox(ctx, 452, 8, 376, 70, 14, CHILI, PAPER, 4);
+  text(ctx, `${left} LEFT TO FIND`, 640, 44, 40, PAPER, "center");
 
   const frac = Math.max(0, game.timeLeft / game.scene.timeLimit);
   text(ctx, `${Math.ceil(game.timeLeft)}s`, 1264, 26, 30, frac < 0.2 ? CHILI : PAPER, "right");
@@ -247,13 +258,14 @@ function drawHud(ctx, game, soundOn) {
     roundBox(ctx, 927, 49, Math.max(14, 334 * frac), 16, 8,
       frac < 0.2 ? CHILI : frac < 0.45 ? AMBER : LIME, null);
   }
-  text(ctx, `Score ${game.score}   Streak x${game.streak}   Hints ${game.hintsLeft}   Sound ${soundOn ? "on" : "off"}`,
+  text(ctx, `Score ${game.score}   Streak x${game.streak}   Hints ${game.hintsLeft}`,
     16, 672, 22, PAPER);
+  text(ctx, `Sound ${soundOn ? "on" : "off"} (S)`, 1264, 82, 16, PAPER, "right", 700);
   // Progress pips: one lantern dot per difference.
   const total = game.scene.diffs.length;
-  const startX = 640 - (total - 1) * 15;
+  const startX = 640 - (total - 1) * 11;
   game.scene.diffs.forEach((diff, i) => {
-    ctx.beginPath(); ctx.arc(startX + i * 30, 672, 10, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(startX + i * 22, 672, 8.5, 0, Math.PI * 2);
     ctx.fillStyle = diff.found ? LIME : "#4a3d6e"; ctx.fill();
     ctx.strokeStyle = PAPER; ctx.lineWidth = 2.5; ctx.stroke();
   });
@@ -270,7 +282,7 @@ function drawHud(ctx, game, soundOn) {
 }
 
 function drawMap(ctx, game) {
-  ctx.fillStyle = "rgba(18,11,36,0.94)";
+  ctx.fillStyle = "#171233";
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   text(ctx, "Market Map", 640, 52, 46, PAPER, "center");
   text(ctx, "Pick a stall. Later stalls hide more differences in less time. Press M to go back.",
@@ -295,7 +307,7 @@ function drawMap(ctx, game) {
     ctx.restore();
     const selected = i === game.sceneIndex;
     roundBox(ctx, cx, cy, cardW, cardH, 12, null, selected ? LIME : PAPER, selected ? 5 : 2);
-    text(ctx, `${i + 1}. ${def.name}`, cx + 12, cy + 24, 19, PAPER);
+    text(ctx, `${i + 1}. ${def.name}`, cx + 12, cy + 24, 16.5, PAPER);
     text(ctx, `${differenceCount(i)} differences`, cx + 12, cy + 104, 18, AMBER, "left", 700);
     if (game.clearedScenes.has(i)) {
       ctx.beginPath(); ctx.arc(cx + cardW - 26, cy + 26, 16, 0, Math.PI * 2);

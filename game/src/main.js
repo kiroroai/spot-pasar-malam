@@ -17,6 +17,7 @@ startScene(game, 0);
 const frozen = shotName ? applyShot(game, shotName) : false;
 
 let lastSecond = Math.ceil(game.timeLeft);
+let timeupAnnounced = false;
 
 const actions = {
   guess(x, y) {
@@ -62,7 +63,11 @@ function frame(now) {
     if (game.mode === "playing" && second !== lastSecond && second <= 10 && second > 0) {
       sound.tick();
     }
-    if (game.mode === "timeup" && lastSecond > 0) sound.lose();
+    if (game.mode === "timeup" && !timeupAnnounced) {
+      timeupAnnounced = true;
+      sound.lose();
+    }
+    if (game.mode === "playing") timeupAnnounced = false;
     lastSecond = second;
   }
   drawFrame(ctx, game, sound.enabled);

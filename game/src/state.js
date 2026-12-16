@@ -98,7 +98,10 @@ export function useHint(game) {
   if (!open.length) return null;
   game.hintsLeft -= 1;
   game.score = Math.max(0, game.score - 50);
-  const diff = open[Math.floor(game.elapsed * 7) % open.length];
+  // Hint the open difference nearest the reticle: help where eyes already are.
+  const diff = open.reduce((best, d) =>
+    Math.hypot(d.x - game.reticle.x, d.y - game.reticle.y) <
+    Math.hypot(best.x - game.reticle.x, best.y - game.reticle.y) ? d : best, open[0]);
   game.hintDiffId = diff.id;
   game.hintUntil = game.elapsed + 3.5;
   game.message = `Hint: look for where ${diff.label}.`;

@@ -41,7 +41,11 @@ export function attachInput(canvas, game, actions) {
       const x0 = (1280 - cols * cardW - (cols - 1) * gap) / 2, y0 = 122;
       const col = Math.floor((x - x0) / (cardW + gap));
       const row = Math.floor((y - y0) / (cardH + gap));
-      if (col >= 0 && col < cols && row >= 0 && row < 4) actions.pickScene(row * cols + col);
+      const inCardX = x - x0 - col * (cardW + gap) < cardW;
+      const inCardY = y - y0 - row * (cardH + gap) < cardH;
+      if (col >= 0 && col < cols && row >= 0 && row < 4 && inCardX && inCardY) {
+        actions.pickScene(row * cols + col);
+      }
       return;
     }
     const button = buttonAt(x, y);

@@ -62,10 +62,12 @@ function layOutProps(rng, density) {
   band("lantern", 7 + density, 58, 96, 17, 23);
   band("flag", 3, 66, 92, 16, 20);
   band("banner", 2, 118, 132, 17, 20);
-  band("window", 6, 150, 196, 19, 24);
-  band("sign", 4, 238, 262, 19, 23);
+  band("window", 7, 148, 194, 19, 24);
+  band("sign", 5, 236, 264, 19, 23);
   band("umbrella", 3, 292, 316, 24, 30);
-  band("balloon", 3, 252, 300, 17, 22);
+  band("balloon", 4, 246, 302, 17, 22);
+  band("lantern", 5, 206, 232, 12, 15);
+  band("flag", 3, 268, 288, 14, 17);
   band("kite", 2, 120, 170, 18, 23);
   band("fruit", 4, 378, 398, 24, 29);
   band("crate", 4, 440, 458, 21, 26);
@@ -82,7 +84,7 @@ function layOutProps(rng, density) {
 const MUTATIONS = {
   lantern: ["lit", "recolor", "hide"],
   sign: ["glyph", "recolor"],
-  banner: ["glyph", "recolor", "flip"],
+  banner: ["glyph", "recolor"],
   window: ["lit", "flip"],
   crate: ["count", "recolor", "hide"],
   fruit: ["recolor", "count"],

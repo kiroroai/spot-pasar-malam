@@ -54,7 +54,8 @@ const drawSign = (ctx, p) => {
   box(ctx, x, y, s * 2.5, s * 1.15, p.color, 6);
   ctx.strokeStyle = "rgba(255,243,214,0.9)"; ctx.lineWidth = 2.5;
   ctx.strokeRect(x - s * 1.12, y - s * 0.44, s * 2.24, s * 0.88);
-  ctx.fillStyle = "#fff3d6";
+  // Cream boards get ink letters; coloured boards get cream letters.
+  ctx.fillStyle = p.color === "#f6f0e6" || p.color === "#ffb52e" ? INK : "#fff3d6";
   ctx.font = `900 ${Math.round(s * 0.72)}px "Trebuchet MS",sans-serif`;
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(p.glyph, x, y + 1);
@@ -284,7 +285,8 @@ const drawBasket = (ctx, p) => {
 
 const drawBanner = (ctx, p) => {
   const { x, y, s } = p;
-  ctx.save(); ctx.translate(x, y); if (p.flip) ctx.scale(-1, 1);
+  // Banners never mirror: their word must stay readable in both panels.
+  ctx.save(); ctx.translate(x, y);
   ctx.beginPath();
   ctx.moveTo(-s * 1.5, -s * 0.7); ctx.lineTo(s * 1.5, -s * 0.7); ctx.lineTo(s * 1.5, s * 0.55);
   ctx.lineTo(0, s * 0.18); ctx.lineTo(-s * 1.5, s * 0.55); ctx.closePath();

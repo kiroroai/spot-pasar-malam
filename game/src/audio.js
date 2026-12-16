@@ -3,6 +3,7 @@
 // rings a small bell, and clearing a stall plays a short gamelan-ish run.
 
 let ctx = null;
+let master = null;
 let enabled = true;
 
 function ensureContext() {
@@ -10,6 +11,9 @@ function ensureContext() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = 0.9;
+    master.connect(ctx.destination);
   }
   if (ctx.state === "suspended") ctx.resume();
   return ctx;
@@ -27,7 +31,7 @@ function tone(freq, dur, type, gain, slideTo) {
   if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
   amp.gain.setValueAtTime(gain, t);
   amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(amp).connect(ac.destination);
+  osc.connect(amp).connect(master);
   osc.start(t);
   osc.stop(t + dur + 0.02);
 }

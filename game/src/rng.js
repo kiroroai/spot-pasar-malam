@@ -25,6 +25,9 @@ export function makeRng(seed) {
     int: (lo, hi) => lo + Math.floor(next() * (hi - lo + 1)),
     pick: (list) => list[Math.floor(next() * list.length)],
     chance: (p) => next() < p,
+    fork(label) {
+      return makeRng(hashSeed(`${state}-${label}`));
+    },
     shuffle(list) {
       const out = list.slice();
       for (let i = out.length - 1; i > 0; i--) {

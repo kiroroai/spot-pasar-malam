@@ -38,7 +38,7 @@ try {
     process.exitCode = 1;
   } else {
     writeFileSync(join(out, 'dossier.json'), dossier);
-    console.log(`Pasar Malam: dossier.json written (${Buffer.byteLength(dossier)} bytes, max ${DOSSIER_MAX_IMAGES} screenshots, index cap ${INDEX_HTML_MAX_BYTES}, path cap ${GAME_PATH_MAX_BYTES})`);
+    console.log(`Pasar Malam: dossier.json written (${Buffer.byteLength(dossier)} bytes, screenshot cap ${caps.screenshots.max} of ${DOSSIER_MAX_IMAGES} allowed, index cap ${INDEX_HTML_MAX_BYTES}, path cap ${GAME_PATH_MAX_BYTES})`);
   }
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;

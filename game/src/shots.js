@@ -68,7 +68,7 @@ export function applyShot(game, name) {
     const open = game.scene.diffs.find((d) => !d.found);
     game.reticle.x = open.x;
     game.reticle.y = open.y;
-    game.message = "Streak x9! Seven lanterns still lie.";
+    game.message = `Streak x9! ${game.scene.diffs.length - 13} differences still hide.`;
     game.messageUntil = 999;
     return true;
   }

@@ -40,6 +40,14 @@
     background:var(--paper); color:var(--ink); border-radius:4px;
     padding:1px 6px; font-family:var(--font-body); font-weight:700;
   }
+  /* At screenshot size the canvas is the whole frame: chrome steps aside
+     so both panels and the counter fill 1280x720 edge to edge. */
+  @media (max-height: 780px){
+    body{padding:0}
+    header,footer{display:none}
+    main{width:min(1280px,100vw,177.78vh)}
+    canvas{border:none; border-radius:0}
+  }
   @media (prefers-reduced-motion: reduce){ *{animation:none!important; transition:none!important} }
 </style>
 </head>
