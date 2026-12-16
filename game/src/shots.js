@@ -17,18 +17,18 @@ export const SHOT_NAMES = ["cover", "atlas-map", "tier3-parade", "blitz-hint"];
 
 export function applyShot(game, name) {
   if (name === "cover") {
-    // Roda Ria Ferris: the wheel reads at thumbnail size, seven rings on,
-    // four differences still hiding, streak running.
-    startDistrict(game, 0);
+    // Deretan Kuliner: the densest street in the atlas, stalls and stock
+    // wall to wall, seven rings on, four differences still hiding.
+    startDistrict(game, 1);
     game.elapsed = 54;
     game.timeLeft = 128;
-    game.score = 1125;
+    game.score = 1480;
     game.streak = 5;
     game.bestStreak = 5;
     markFound(game, 7, 44);
-    game.campaignFound = 7;
-    game.clearedDistricts = new Set();
-    game.message = "Streak x5! Four differences still hide on the wheel.";
+    game.campaignFound = 18;
+    game.clearedDistricts = new Set([0]);
+    game.message = "Streak x5! Four differences still hide in the food row.";
     game.messageUntil = 999;
     return true;
   }

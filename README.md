@@ -11,7 +11,13 @@ Roda Ria ferris wheel, a food row, a games midway, a dangdut stage, a
 lantern pier, batik cloth lines, a wooden toy shop, spice pyramids, a
 flower garden, a night train platform, a boat harbour and the closing
 parade. Each district is its own composition and its own stock, not a
-recolor of the last street.
+recolor of the last street. Every panel is a crowded street in depth:
+a lit skyline behind, stall counters with goods piles and string bulbs
+in the middle, a back row of smaller stock between the hunt props, and
+the crowd and corner crates cropping the foreground. People have faces,
+batik shirts and hats; lanterns, cloth, drums and boats carry painted
+pattern and shading, so the hunt happens in a busy market, not on an
+empty gradient.
 
 Every district hides exactly 11 differences, 132 across the campaign,
 verified in code: each twin prop really differs, untouched props are

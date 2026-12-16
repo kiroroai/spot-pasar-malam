@@ -258,7 +258,7 @@ const BULBS = ["#ffb52e", "#ff7bac", "#2ec4b6", "#fff3d6", "#ff8c42"];
 
 function bulb(ctx, x, y, r, color) {
   const glow = ctx.createRadialGradient(x, y, 1, x, y, r * 3.4);
-  glow.addColorStop(0, "rgba(255,196,64,0.42)");
+  glow.addColorStop(0, "rgba(255,196,64,0.3)");
   glow.addColorStop(1, "rgba(255,196,64,0)");
   ctx.fillStyle = glow;
   ctx.beginPath(); ctx.arc(x, y, r * 3.4, 0, Math.PI * 2); ctx.fill();
@@ -285,7 +285,7 @@ function stringLights(ctx, rng, rows) {
       const yy = y + Math.sin(t * Math.PI) * sag;
       ctx.strokeStyle = "rgba(20,12,34,0.9)"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x, yy + 9); ctx.stroke();
-      bulb(ctx, x, yy + 16, 6.5, BULBS[(i + row * 2) % BULBS.length]);
+      bulb(ctx, x, yy + 15, 5.4, BULBS[(i + row * 2) % BULBS.length]);
     }
   });
 }
@@ -296,7 +296,7 @@ function skyline(ctx, rng, def) {
   let n = 0;
   while (bx < PANEL_W + 10) {
     const bw = rng.range(58, 102);
-    const bh = rng.range(150, 268);
+    const bh = rng.range(188, 294);
     const top = 336 - bh;
     ctx.fillStyle = ["#2e2450", "#382a58", "#241c42", "#33255f"][n % 4];
     ctx.fillRect(bx, top, bw, bh);
@@ -308,9 +308,9 @@ function skyline(ctx, rng, def) {
     ctx.strokeRect(bx + 2, top + 2, bw - 4, bh - 4);
     for (let wy = top + 18; wy < 318; wy += 27) {
       for (let wx = bx + 11; wx < bx + bw - 12; wx += 22) {
-        const lit = rng.chance(0.58);
-        ctx.fillStyle = lit ? rng.pick(["rgba(255,214,106,0.95)", "rgba(255,181,46,0.9)", "rgba(46,196,182,0.75)"]) : "rgba(20,14,40,0.9)";
-        ctx.fillRect(wx, wy, 12, 16);
+        const lit = rng.chance(0.42);
+        ctx.fillStyle = lit ? rng.pick(["rgba(255,214,106,0.78)", "rgba(255,181,46,0.72)", "rgba(46,196,182,0.55)"]) : "rgba(20,14,40,0.9)";
+        ctx.fillRect(wx, wy, 11, 15);
         ctx.strokeStyle = "rgba(20,12,34,0.8)"; ctx.lineWidth = 1.2;
         ctx.strokeRect(wx, wy, 12, 16);
         if (lit && rng.chance(0.4)) {
@@ -543,6 +543,24 @@ function drawDensity(ctx, scene, rng) {
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rng.range(18, 44), y); ctx.stroke();
     }
     for (let i = 0; i < 8; i++) bulb(ctx, 40 + i * 76, 322 + (i % 2) * 14, 6, BULBS[i % 5]);
+    // Foreground dock boards and barrels: the viewer stands on the pier,
+    // so the bottom strip is wood, not open water.
+    ctx.fillStyle = "#5e3c1a"; ctx.fillRect(0, 502, PANEL_W, PANEL_H - 502);
+    ctx.strokeStyle = "#3d2712"; ctx.lineWidth = 3;
+    for (let x = 0; x <= PANEL_W; x += 54) {
+      ctx.beginPath(); ctx.moveTo(x, 502); ctx.lineTo(x - 14, PANEL_H); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(0, 520); ctx.lineTo(PANEL_W, 520); ctx.stroke();
+    for (let i = 0; i < 5; i++) {
+      const bx2 = 96 + i * 112;
+      ctx.beginPath(); ctx.ellipse(bx2, 492, 17, 21, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#8a5a2b"; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.strokeStyle = "#5e3c1a"; ctx.lineWidth = 3;
+      for (const dy of [-9, 2, 12]) {
+        ctx.beginPath(); ctx.ellipse(bx2, 492 + dy, 16, 5, 0, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+      }
+    }
   }
   stringLights(ctx, rng, def.pattern === "shelves" || def.pattern === "train"
     ? [[44, 30, 44]]
@@ -578,7 +596,7 @@ function drawForeground(ctx, scene) {
     }
     goodsPile(ctx, rng, cx, 478, 58);
   }
-  crowdRow(ctx, rng, 530, 46, 0.92, true);
+  crowdRow(ctx, rng, 526, 46, 1, true);
 }
 
 function drawBackdrop(ctx, scene) {
@@ -742,13 +760,48 @@ function drawMap(ctx, game) {
     ctx.save();
     ctx.beginPath(); ctx.roundRect(cx, cy, cardW, cardH, 12); ctx.clip();
     ctx.fillStyle = sky; ctx.fillRect(cx, cy, cardW, cardH);
+    // Mini street in every card: rooftops, lit windows, string bulbs and
+    // a goods counter, so the atlas shows the market, not blank bands.
+    const cardRng = makeRng(`atlas-card-${i}`);
+    let bx = cx - 6;
+    while (bx < cx + cardW) {
+      const bw = cardRng.range(34, 58), bh = cardRng.range(38, 66);
+      ctx.fillStyle = "rgba(28,20,54,0.88)";
+      ctx.fillRect(bx, cy + 102 - bh, bw, bh);
+      ctx.beginPath();
+      ctx.moveTo(bx - 3, cy + 102 - bh); ctx.lineTo(bx + bw / 2, cy + 88 - bh);
+      ctx.lineTo(bx + bw + 3, cy + 102 - bh); ctx.closePath(); ctx.fill();
+      for (let wy = cy + 110 - bh; wy < cy + 94; wy += 15) {
+        for (let wx = bx + 7; wx < bx + bw - 8; wx += 14) {
+          ctx.fillStyle = cardRng.chance(0.5) ? "rgba(255,214,106,0.9)" : "rgba(20,14,40,0.9)";
+          ctx.fillRect(wx, wy, 7, 9);
+        }
+      }
+      bx += bw + 3;
+    }
+    for (let b = 0; b < 9; b++) {
+      bulb(ctx, cx + 20 + b * 31, cy + 72 + Math.sin((b / 8) * Math.PI) * 12, 4, BULBS[(b + i) % BULBS.length]);
+    }
     for (let stripe = 0; stripe < 8; stripe++) {
       ctx.fillStyle = stripe % 2 ? def.awningB : def.awningA;
-      ctx.fillRect(cx + (stripe * cardW) / 8, cy + 78, cardW / 8, 24);
+      ctx.fillRect(cx + (stripe * cardW) / 8, cy + 84, cardW / 8, 18);
+      ctx.beginPath();
+      ctx.arc(cx + (stripe + 0.5) * (cardW / 8), cy + 102, cardW / 16, 0, Math.PI);
+      ctx.fill();
     }
-    ctx.fillStyle = "rgba(23,18,51,0.86)";
-    ctx.fillRect(cx, cy + 102, cardW, cardH - 102);
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+    ctx.strokeRect(cx, cy + 84, cardW, 18);
+    ctx.fillStyle = "rgba(23,18,51,0.9)";
+    ctx.fillRect(cx, cy + 104, cardW, cardH - 104);
+    // Goods piles peeking over the card footer.
+    for (let g = 0; g < 12; g++) {
+      ctx.beginPath(); ctx.arc(cx + 16 + g * 24, cy + 108, 7, 0, Math.PI * 2);
+      ctx.fillStyle = BULBS[(g + i * 2) % BULBS.length]; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+    }
     ctx.restore();
+    ctx.fillStyle = "rgba(23,18,51,0.48)";
+    ctx.fillRect(cx + 2, cy + 2, cardW - 4, 70);
     const selected = i === game.districtIndex;
     roundBox(ctx, cx, cy, cardW, cardH, 12, null, selected ? LIME : PAPER, selected ? 5 : 2);
     text(ctx, `${i + 1}. ${def.name}`, cx + 14, cy + 28, 21, PAPER);
